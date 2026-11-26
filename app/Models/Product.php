@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
+{
+    protected $guarded = ['id'];
+
+    protected $hidden = ['supplier_id', 'primary_supplier_product_id', 'native_amount', 'native_currency', 'provider_id', 'image_path', 'catalog_snapshot'];
+
+    protected $appends = ['image_url', 'retail_summary'];
+
+    public function localizedContent(string $locale): array
+    {
+        $translated = $locale === 'my' ? ($this->translations['my'] ?? []) : [];
+
+        return collect(['name', 'description', 'duration'])->mapWithKeys(fn (string $field): array => [$field => is_string($translated[$field] ?? null) && trim($translated[$field]) !== '' ? $translated[$field] : $this->{$field}])->all();
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path ? '/api/v1/products/'.$this->id.'/image?v='.substr(hash('sha256', $this->image_path), 0, 12) : null;
+    }
+
+    public function getRetailSummaryAttribute(): array
+    {
+        if ($this->provider_id !== 'slot_chatgpt_business') {
+            return ['price' => $this->price > 0 ? $this->price : null, 'duration' => $this->duration, 'uses_variants' => false];
+        }
+        $options = [];
+        foreach ($this->requirements['allowedMonths'] ?? [] as $months) {
+            $price = $this->duration_prices[(string) $months] ?? null;
+            if (is_int($price) && $price > 0) {
+                $options[] = ['price' => $price, 'months' => (int) $months];
+            }
+        }
+        usort($options, fn (array $a, array $b): int => [$a['price'], $a['months']] <=> [$b['price'], $b['months']]);
+        $first = $options[0] ?? null;
+
+        return ['price' => $first['price'] ?? null, 'duration' => $first ? $first['months'].' '.($first['months'] === 1 ? 'month' : 'months') : 'No priced duration', 'uses_variants' => true];
+    }
+
+    protected function casts(): array
+    {
+        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
+    }
+}

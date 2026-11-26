@@ -1,0 +1,36 @@
+import {TableScroll} from './table-scroll';
+import React,{useEffect,useRef,useState} from 'react';
+import {Plus,UploadCloud} from 'lucide-react';
+import {FormValidation,Action,api,Badge,Empty,Field,Loading,Modal,Row,Tr,useApp} from './lib';
+import {PageHeading} from './customer';
+import {UploadProgress} from './upload-progress';
+
+export function Categories(){
+ const {notify,refresh}=useApp(),[rows,setRows]=useState<Row[]|null>(null),[form,setForm]=useState<Row|null>(null),[error,setError]=useState('');
+ const load=async()=>{try{setRows(await api('admin/categories'));setError('')}catch(e){setError((e as Error).message)}};
+ useEffect(()=>{load()},[]);
+ const change=(key:string,value:any)=>setForm({...form,[key]:value});
+ return <><PageHeading title="A place for every digital essential" description="Organize your storefront. Archiving a category hides its products from new purchases while preserving history." action={<button className="button" onClick={()=>setForm({name:'',active:true,sort_order:0})}><Plus size={17}/><Tr>Add category</Tr></button>}/><section className="panel">{error?<div className="empty"><p><Tr>{error}</Tr></p><Action onClick={load}><Tr>Try again</Tr></Action></div>:!rows?<Loading/>:<TableScroll label={'Categories'}><table><thead><tr><th><Tr>Category</Tr></th><th><Tr>Display order</Tr></th><th><Tr>Status</Tr></th><th><Tr>Actions</Tr></th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong><small>{row.slug}</small></td><td>{row.sort_order}</td><td><Badge value={row.active?'active':'archived'}/></td><td><div className="card-actions"><button className="text-button" onClick={()=>setForm(row)}><Tr>Edit</Tr></button><Action className="text-button danger-text" onClick={async()=>{await api('admin/categories/'+row.id,'DELETE');await load();await refresh();notify('Category archived or removed if unused.')}}><Tr>Archive</Tr></Action></div></td></tr>)}</tbody></table>{!rows.length&&<Empty title="Create your first category"/>}</TableScroll>}</section>{form&&<Modal key={form.id??'new'} title="Category settings" onClose={()=>setForm(null)}><div className="modal-body"><Field name="name" label="Category name"><input value={form.name} onChange={e=>change('name',e.target.value)}/></Field><Field name="name_my" label="Myanmar category name" hint="Blank uses the default category name."><input lang="my" maxLength={100} value={form.name_my??''} onChange={e=>change('name_my',e.target.value)}/></Field><Field name="sort_order" label="Display order"><input type="number" value={form.sort_order} onChange={e=>change('sort_order',Number(e.target.value))}/></Field><label className="check-label"><input type="checkbox" checked={!!form.active} onChange={e=>change('active',e.target.checked)}/><Tr>Visible in storefront</Tr></label><Action onClick={async()=>{await api('admin/categories'+(form.id?'/'+form.id:''),'POST',form);setForm(null);await load();await refresh();notify('Category saved.')}}><Tr>Save category</Tr></Action></div></Modal>}</>
+}
+
+export function ImageUpload({endpoint,label,url,onComplete}:{endpoint:string,label:string,url?:string|null,onComplete:(url:string|null)=>Promise<any>}){
+ const [file,setFile]=useState<File|null>(null),[fileError,setFileError]=useState(''),[preview,setPreview]=useState<string|null>(null),[busy,setBusy]=useState(false),input=useRef<HTMLInputElement>(null),{notify,t}=useApp();
+ const [upload,setUpload]=useState<number|null|undefined>(undefined),active=useRef(true),scope=useRef(endpoint);
+ scope.current=endpoint;
+ useEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
+ useEffect(()=>{setFile(null);setFileError('');setUpload(undefined);setBusy(false);if(input.current)input.current.value=''},[endpoint]);
+ useEffect(()=>{if(!file){setPreview(null);return}const objectUrl=URL.createObjectURL(file);setPreview(objectUrl);return()=>URL.revokeObjectURL(objectUrl)},[file]);
+ const clear=()=>{setFile(null);setFileError('');if(input.current)input.current.value=''};
+ const choose=(selected:File|null)=>{if(selected&&(selected.size>5*1024*1024||!['image/png','image/jpeg','image/webp'].includes(selected.type))){clear();setFileError('Choose a JPEG, PNG or WebP image up to 5 MB.');notify('Choose a JPEG, PNG or WebP image up to 5 MB.','error');return}setFileError('');setFile(selected)};
+ const save=async(method:string)=>{setBusy(true);try{let body:FormData|undefined;if(method==='POST'){if(!file)return;body=new FormData();body.append('image',file)}const result=await api(endpoint,method,body,body?{onUploadProgress:value=>{if(active.current&&scope.current===endpoint)setUpload(value)}}:{});if(method==='DELETE'&&result?.url!==null)throw new Error('The server did not confirm image removal. Review the saved image before trying again.');if(method==='POST'&&typeof result?.url!=='string')throw new Error('The server did not confirm the image upload. Review the saved image before trying again.');if(!active.current||scope.current!==endpoint)return;clear();setUpload(undefined);notify(method==='DELETE'?'Saved image removed.':'Image saved securely.');try{await onComplete(result.url??null)}catch{throw new Error('Image change confirmed, but records could not refresh. Review the saved image before making another change.')}}catch(error){if(active.current&&scope.current===endpoint)throw error}finally{if(active.current&&scope.current===endpoint){setBusy(false);setUpload(undefined)}}};
+ return <FormValidation key={endpoint}><div className="asset-upload"><Field name="image" label={label} error={fileError||undefined}><input ref={input} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>choose(e.target.files?.[0]??null)}/></Field>
+  {(preview||url)&&<figure className="asset-preview-frame"><img src={preview||url!} className="asset-preview" alt={preview?t('Selected image preview'):t(label)}/><figcaption><Tr>{preview?'Preview: upload to save': 'Saved image'}</Tr></figcaption></figure>}
+  <UploadProgress value={upload}/><div className="card-actions"><Action className="button secondary small" disabled={!file||busy} onClick={()=>save('POST')}><UploadCloud size={16}/><Tr>Upload image</Tr></Action>{file&&<button type="button" className="text-button" disabled={busy} onClick={clear}><Tr>Discard selection</Tr></button>}{url&&<Action className="text-button danger-text" disabled={busy} onClick={()=>save('DELETE')}><Tr>Remove saved image</Tr></Action>}</div><small><Tr>JPEG, PNG or WebP. Up to 5 MB. Images are validated and re-encoded.</Tr></small>
+ </div></FormValidation>
+}
+
+export function DurationPricing({value,allowed,onChange}:{value:Row|null,allowed:number[],onChange:(prices:Row)=>void}){
+ const {t}=useApp();
+ if(!allowed?.length)return null;
+ return <div className="duration-pricing"><h3><Tr>Duration-specific retail prices</Tr></h3><p><Tr>Configure an explicit MMK price for each supported duration. Unpriced durations cannot be purchased.</Tr></p>{allowed.map(months=><Field name={`duration_prices.${months}`} label={months+' months · MMK'} key={months}><input type="number" min="1" value={value?.[String(months)]??''} onChange={e=>{const next={...value};if(e.target.value)next[String(months)]=Number(e.target.value);else delete next[String(months)];onChange(next)}}/></Field>)}</div>
+}

@@ -1,0 +1,27 @@
+const CACHE='nexa-public-daccce5316b7249a';
+const PUBLIC_FILES=['/offline.html','/icon.svg','/icon-192.png','/icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_FILES))));
+self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([
+ caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('nexa-public-')&&key!==CACHE).map(key=>caches.delete(key)))),
+ self.clients.claim(),
+])));
+self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url);
+ if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname.startsWith('/sanctum/'))return;
+ if(event.request.mode==='navigate'){
+  event.respondWith(fetch(event.request).catch(()=>caches.match('/offline.html')));
+  return;
+ }
+ if(url.pathname.startsWith('/build/')||PUBLIC_FILES.includes(url.pathname)){
+  event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request).then(async response=>{
+   if(response.ok&&response.type==='basic'){
+    const cache=await caches.open(CACHE);
+    await cache.put(event.request,response.clone());
+    const keys=await cache.keys();
+    if(keys.length>80)await Promise.all(keys.filter(key=>!PUBLIC_FILES.includes(new URL(key.url).pathname)).slice(0,keys.length-80).map(key=>cache.delete(key)));
+   }
+   return response;
+  })));
+ }
+});

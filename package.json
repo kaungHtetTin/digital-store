@@ -1,0 +1,26 @@
+{
+  "name": "nexa-digital-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "laravel-echo": "^2.6.3",
+    "lucide-react": "^0.468.0",
+    "pusher-js": "^8.6.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "laravel-vite-plugin": "^1.3.0",
+    "typescript": "^5.9.0",
+    "vite": "^6.4.0"
+  }
+}

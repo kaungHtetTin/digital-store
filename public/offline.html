@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline</title>
+  <style>
+    body{font:16px/1.7 system-ui,"Myanmar Text",sans-serif;background:#f7f8fc;color:#20223c;display:grid;place-items:center;min-height:calc(100svh - 48px);margin:24px}
+    main{max-width:420px;text-align:center;min-width:0;overflow-wrap:anywhere}.offline-mark{width:64px;height:64px;color:#5b50e8}h1{font-size:1.7rem;line-height:1.6}a{display:inline-block;padding:10px 18px;color:#5144ce}label{display:block;margin-top:24px}select{font:inherit;max-width:100%;padding:8px 12px;margin:4px;border:1px solid #777;border-radius:8px;background:transparent;color:inherit}
+    @media(prefers-color-scheme:dark){body{background:#151629;color:#f1f0fb}a{color:#b8b0ff}}
+  </style>
+</head>
+<body>
+  <main>
+    <svg class="offline-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M8.5 16.5a5 5 0 0 1 7 0M12 20h.01M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5a16 16 0 0 1 11.33 3.82M5 12a10 10 0 0 1 5.5-2.62M16.8 10.96a10 10 0 0 1 2.2 1.04"/></svg>
+    <h1 id="heading">You’re offline</h1>
+    <p id="description">Reconnect to browse your account, chat with support, or make a purchase. Financial actions need a secure online connection.</p>
+    <a id="retry" href="/">Try again</a>
+    <label><span id="language-label">Language</span> <select id="language"><option value="en" lang="en">English</option><option value="my" lang="my">မြန်မာ</option></select></label>
+  </main>
+  <script>
+    (() => {
+      const copy={en:{title:'Offline',heading:'You’re offline',description:'Reconnect to browse your account, chat with support, or make a purchase. Financial actions need a secure online connection.',retry:'Try again',language:'Language'},my:{title:'အင်တာနက် မရှိပါ',heading:'အင်တာနက် ချိတ်ဆက်မထားပါ',description:'အကောင့်ကြည့်ရန်၊ အကူအညီတောင်းရန် သို့မဟုတ် ဝယ်ယူရန် အင်တာနက်ပြန်ချိတ်ပါ။ ငွေကြေးဆိုင်ရာ လုပ်ဆောင်မှုများအတွက် လုံခြုံသော အင်တာနက်ချိတ်ဆက်မှု လိုအပ်ပါသည်။',retry:'ထပ်ကြိုးစားရန်',language:'ဘာသာစကား'}};
+      const language=document.getElementById('language');
+      const apply=value=>{const locale=value==='my'?'my':'en',text=copy[locale];document.documentElement.lang=locale;document.title=text.title;language.value=locale;for(const key of ['heading','description','retry'])document.getElementById(key).textContent=text[key];document.getElementById('language-label').textContent=text.language};
+      try{apply(localStorage.getItem('nexa-locale'))}catch{apply('en')}
+      language.addEventListener('change',()=>{apply(language.value);try{localStorage.setItem('nexa-locale',language.value)}catch{}});
+    })();
+  </script>
+</body>
+</html>
