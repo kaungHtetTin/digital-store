@@ -1,0 +1,50 @@
+{
+  "resources/js/admin.tsx": {
+    "file": "assets/admin-YrmwK4Vj.js",
+    "name": "admin",
+    "src": "resources/js/admin.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-n_e4CDs3.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/my-translations.ts",
+      "resources/js/notifications.tsx",
+      "resources/js/order-history.tsx",
+      "resources/js/admin.tsx"
+    ],
+    "css": [
+      "assets/app-CS_XOsQO.css"
+    ]
+  },
+  "resources/js/my-translations.ts": {
+    "file": "assets/my-translations-DCiG1g0e.js",
+    "name": "my-translations",
+    "src": "resources/js/my-translations.ts",
+    "isDynamicEntry": true
+  },
+  "resources/js/notifications.tsx": {
+    "file": "assets/notifications-C8cNJbII.js",
+    "name": "notifications",
+    "src": "resources/js/notifications.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "resources/js/order-history.tsx": {
+    "file": "assets/order-history-DSlmcVqF.js",
+    "name": "order-history",
+    "src": "resources/js/order-history.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  }
+}
