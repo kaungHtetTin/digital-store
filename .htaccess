@@ -1,0 +1,15 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Deny hidden files while allowing certificate validation paths.
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
+
+    # Route every request through public, including existing private files.
+    RewriteRule ^(?!public(?:/|$))(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
