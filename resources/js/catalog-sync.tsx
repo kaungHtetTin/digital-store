@@ -1,10 +1,35 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {RefreshCw,ShieldCheck} from 'lucide-react';
-import {Action,api,date,Modal,Row,Tr,useApp} from './lib';
+import React,{useRef,useState} from 'react';
+import {RefreshCw} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {Action,api,authRevision,Row,Tr,useApp} from './lib';
 
-export function CatalogSyncPanel({status,onRefresh}:{status:Row,onRefresh:()=>Promise<void>}){
- const {notify,t}=useApp(),[confirm,setConfirm]=useState(false),[verified,setVerified]=useState(false);const panel=useRef<HTMLElement>(null);
- useEffect(()=>{if(status.reason==='catalog_changed')setConfirm(false)},[status.reason]);
- const sync=async(empty=false)=>{let failure:unknown;try{const result=await api('admin/sync','POST',{confirm_empty:empty});if(empty)setConfirm(false);notify(t('Catalog synchronized: {count} products.',{count:result.count}))}catch(error){failure=error}try{await onRefresh()}catch(error){if(!failure)failure=error}if(empty&&!failure)requestAnimationFrame(()=>panel.current?.querySelector<HTMLButtonElement>('.catalog-sync-actions button')?.focus());if(failure)throw failure};
- return <><section ref={panel} className="panel catalog-sync-panel" aria-labelledby="catalog-sync-title"><div className="panel-heading"><div><h2 id="catalog-sync-title"><Tr>Canboso catalog sync</Tr></h2><p><Tr>Local prices and content stay under your control.</Tr></p></div><span className={'badge '+(status.state==='failed'?'pending':status.state==='completed'?'active':'processing')}><Tr>{status.state??'Not yet recorded'}</Tr></span></div><dl className="catalog-sync-summary"><div><dt><Tr>Last successful sync</Tr></dt><dd>{date(status.last_success_at)}</dd></div><div><dt><Tr>Last attempt</Tr></dt><dd>{date(status.at)}</dd></div><div><dt><Tr>Imported products</Tr></dt><dd>{status.count??'—'}{status.mode&&<small>{status.mode==='sandbox'?<Tr>Sandbox</Tr>:<Tr>Live supplier</Tr>}</small>}</dd></div></dl>{status.state==='failed'&&<div className="info-box warning" role="status"><ShieldCheck size={18}/><p>{status.empty_confirmation_required?<Tr>The supplier returned no products. Your previous catalog is retained until you verify and explicitly confirm this result.</Tr>:<Tr>{status.message??'The latest synchronization failed. Your previous catalog, prices and content were retained. Check the supplier connection or contract before retrying.'}</Tr>}</p></div>}<div className="catalog-sync-actions"><Action onClick={()=>sync()}><RefreshCw size={17}/><Tr>Sync supplier catalog</Tr></Action><Action className="button secondary" onClick={onRefresh}><Tr>Refresh sync status</Tr></Action>{status.empty_confirmation_required&&<button className="button secondary" onClick={()=>{setVerified(false);setConfirm(true)}}><Tr>Review empty catalog</Tr></button>}</div></section>{confirm&&<Modal title="Confirm an empty supplier catalog" onClose={()=>setConfirm(false)}><div className="modal-body"><p><Tr>This requests the current supplier catalog again. If it is still empty, only products sourced from Canboso become unavailable. Local content, prices, orders and financial history are preserved.</Tr></p><label className="check-label catalog-sync-consent"><input type="checkbox" checked={verified} onChange={event=>setVerified(event.target.checked)}/><Tr>I verified with the supplier that the current catalog has no products.</Tr></label><Action disabled={!verified} onClick={()=>sync(true)}><Tr>Confirm no supplier products</Tr></Action></div></Modal>}</>
+export function CatalogSyncPanel({onRefresh}:{onRefresh:()=>Promise<void>}){
+ const {boot,t,notify}=useApp(),[results,setResults]=useState<Row[]>([]),[syncing,setSyncing]=useState(false),running=useRef(false);
+ const sync=async()=>{
+  if(running.current)return;
+  running.current=true;setSyncing(true);setResults([]);
+  const revision=authRevision();
+  const ensureSession=()=>{if(authRevision()!==revision)throw new Error('Your account session changed. Please try again.')};
+  try{
+   const {suppliers}=await api('admin/suppliers');ensureSession();
+   const entries:Row[]=suppliers.map((supplier:Row)=>({...supplier,state:!supplier.enabled||!supplier.integrated||(!boot.demo&&!supplier.configured)?'skipped':'pending',message:!supplier.enabled?'Provider is disabled.':!supplier.integrated?'Awaiting integration':!boot.demo&&!supplier.configured?'Credentials not configured':''}));
+   setResults(entries);
+   if(!entries.some(supplier=>supplier.state==='pending')){notify('No enabled, configured providers are available to sync.','error');return}
+   const update=(id:number,changes:Row)=>setResults(previous=>previous.map(result=>result.id===id?{...result,...changes}:result));
+   let completed=0,failed=0;
+   for(const supplier of entries){
+    if(supplier.state==='skipped')continue;
+    ensureSession();update(supplier.id,{state:'syncing'});
+    try{
+     const result=await api(`admin/suppliers/${supplier.id}/sync`,'POST');ensureSession();
+     update(supplier.id,{state:'completed',count:result.count});completed++;
+    }catch(error){
+     ensureSession();update(supplier.id,{state:'failed',message:(error as Error).message});failed++;
+    }
+   }
+   await onRefresh();ensureSession();
+   notify(t('Provider sync finished: {completed} completed, {failed} failed.',{completed,failed}),failed?'error':'success');
+  }finally{running.current=false;setSyncing(false)}
+ };
+ return <section className="panel catalog-sync-panel" aria-label={t('Provider catalogs')}><div className="catalog-sync-toolbar"><div><strong><Tr>Provider catalogs</Tr></strong><p><Tr>Local prices and content stay under your control.</Tr></p></div><div className="card-actions">{boot.abilities.includes('suppliers.sync')&&<Action disabled={syncing} onClick={sync}>{!syncing&&<RefreshCw size={17}/>}<Tr>{syncing?'Syncing providers...':'Sync all providers'}</Tr></Action>}<Link className="text-button" to="/admin/suppliers"><Tr>Manage providers</Tr></Link></div></div>{results.length>0&&<ul className="catalog-sync-results" aria-live="polite" aria-relevant="text additions" aria-busy={syncing}>{results.map(result=><li key={result.id}><strong>{result.name}</strong><div><span className={'badge '+(result.state==='completed'?'active':result.state==='failed'?'pending':'processing')}><Tr>{result.state==='syncing'?'Syncing...':result.state==='skipped'?'Skipped':result.state}</Tr></span>{result.state==='completed'&&<span>{t('{count} products',{count:result.count})}</span>}{result.message&&<span className={result.state==='failed'?'danger-text':'muted'}><Tr>{result.message}</Tr></span>}</div></li>)}</ul>}</section>;
 }

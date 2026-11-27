@@ -4,6 +4,16 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Provider catalogs':'ဝန်ဆောင်မှုပေးသွင်းသူ ကတ်တလောက်များ',
+ 'Sync all providers':'ပေးသွင်းသူအားလုံးကို ချိန်ကိုက်ရန်',
+ 'Syncing providers...':'ပေးသွင်းသူများကို ချိန်ကိုက်နေသည်...',
+ 'Syncing...':'ချိန်ကိုက်နေသည်...',
+ 'Manage providers':'ပေးသွင်းသူများ စီမံရန်',
+ 'Skipped':'ကျော်ထားသည်',
+ 'Provider is disabled.':'ဤပေးသွင်းသူကို ပိတ်ထားသည်။',
+ 'No enabled, configured providers are available to sync.':'ချိန်ကိုက်ရန် ဖွင့်ထားပြီး ချိတ်ဆက်မှုသတ်မှတ်ပြီးသော ပေးသွင်းသူ မရှိပါ။',
+ 'Provider sync finished: {completed} completed, {failed} failed.':'ပေးသွင်းသူ ချိန်ကိုက်ခြင်း ပြီးဆုံးပါပြီ။ {completed} ခု အောင်မြင်ပြီး {failed} ခု မအောင်မြင်ပါ။',
+ '{count} products':'ထုတ်ကုန် {count} ခု',
  'Service providers':'ဝန်ဆောင်မှုပေးသွင်းသူများ',
  'Manage supplier connections and catalogs. Publish products from Products management.':'ပေးသွင်းသူချိတ်ဆက်မှုနှင့် ကတ်တလောက်များကို စီမံပါ။ ထုတ်ကုန်များကို ထုတ်ကုန်စီမံမှုမှ ထုတ်ဝေပါ။',
  'Each provider uses its own API adapter. Providers awaiting integration cannot sync or fulfill orders.':'ပေးသွင်းသူတစ်ဦးစီသည် သီးခြား API ချိတ်ဆက်မှုကို အသုံးပြုပါသည်။ မချိတ်ဆက်ရသေးသော ပေးသွင်းသူများသည် ကတ်တလောက်ညှိနှိုင်းခြင်းနှင့် အမှာစာဖြည့်ဆည်းခြင်း မပြုနိုင်ပါ။',
