@@ -21,6 +21,10 @@ export function useQueryResource(path:string|null,retainOnRefresh=false){
   }
  },[path,retainOnRefresh]);
  useEffect(()=>{mounted.current=true;reload().catch(()=>{});return()=>{mounted.current=false;sequence.current++}},[reload]);
+ const updateData=useCallback((update:(data:Row)=>Row)=>{
+  if(!mounted.current||current.current!==path)return;
+  setState(previous=>previous.path===path&&previous.data?{...previous,data:update(previous.data)}:previous);
+ },[path]);
  const matches=state.path===path,loading=Boolean(path)&&(!matches||state.loading);
- return {data:matches&&(!loading||retainOnRefresh)?state.data:null,error:matches?state.error:'',loading,reload};
+ return {data:matches&&(!loading||retainOnRefresh)?state.data:null,error:matches?state.error:'',loading,reload,updateData};
 }

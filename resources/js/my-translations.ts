@@ -4,6 +4,11 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Publish {name}':'{name} ကို ထုတ်ဝေရန်',
+ 'Product published.':'ထုတ်ကုန်ကို ထုတ်ဝေပြီးပါပြီ။',
+ 'Product unpublished.':'ထုတ်ကုန် ထုတ်ဝေမှုကို ရပ်ဆိုင်းပြီးပါပြီ။',
+ 'The publication change was not confirmed. Try again.':'ထုတ်ဝေမှု ပြောင်းလဲခြင်းကို အတည်မပြုနိုင်ပါ။ ထပ်မံကြိုးစားပါ။',
+ 'Configure a retail price before publishing.':'မထုတ်ဝေမီ လက်လီဈေးနှုန်းကို သတ်မှတ်ပါ။',
  'Provider catalogs':'ဝန်ဆောင်မှုပေးသွင်းသူ ကတ်တလောက်များ',
  'Sync all providers':'ပေးသွင်းသူအားလုံးကို ချိန်ကိုက်ရန်',
  'Syncing providers...':'ပေးသွင်းသူများကို ချိန်ကိုက်နေသည်...',

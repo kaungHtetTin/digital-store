@@ -33,6 +33,45 @@ class CatalogAdministrationTest extends TestCase
         return User::where('role', 'super_admin')->firstOrFail();
     }
 
+    public function test_row_publication_changes_only_visibility_and_returns_a_small_confirmed_patch(): void
+    {
+        $product = Product::where('provider_id', '!=', 'slot_chatgpt_business')->firstOrFail();
+        $before = collect($product->getAttributes())->except(['published', 'updated_at'])->all();
+        $this->actingAs(User::factory()->create(['role' => 'catalog']));
+        foreach ([false, true, true, false] as $published) {
+            $this->patchJson('/api/v1/admin/products/'.$product->id.'/publication', ['published' => $published, 'price' => 1, 'name' => 'Stale client data'])->assertOk()->assertExactJson(['id' => $product->id, 'published' => $published, 'updated_at' => $product->fresh()->updated_at->toIso8601String()]);
+            $this->assertSame($before, collect($product->fresh()->getAttributes())->except(['published', 'updated_at'])->all());
+        }
+        $this->assertSame(4, DB::table('audit_logs')->where('action', 'product.update')->where('target', (string) $product->id)->count());
+    }
+
+    public function test_publication_requires_catalog_permission_and_a_boolean_value(): void
+    {
+        $product = Product::firstOrFail();
+        $path = '/api/v1/admin/products/'.$product->id.'/publication';
+        $this->patchJson($path, ['published' => false])->assertUnauthorized();
+        foreach (['customer', 'finance', 'support'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))->patchJson($path, ['published' => false])->assertForbidden();
+        }
+        $this->actingAs($this->administrator())->patchJson($path, ['published' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('published');
+        $this->patchJson($path, [])->assertUnprocessable()->assertJsonValidationErrors('published');
+        $this->assertTrue($product->fresh()->published);
+    }
+
+    public function test_unpriced_products_can_be_unpublished_but_cannot_be_published_from_the_row_toggle(): void
+    {
+        $product = Product::where('provider_id', '!=', 'slot_chatgpt_business')->firstOrFail();
+        $product->update(['price' => 0]);
+        $path = '/api/v1/admin/products/'.$product->id.'/publication';
+        $this->actingAs($this->administrator())->patchJson($path, ['published' => false])->assertOk()->assertJsonPath('published', false);
+        $this->patchJson($path, ['published' => true])->assertUnprocessable();
+        $this->assertFalse($product->fresh()->published);
+        $product->update(['provider_id' => 'slot_chatgpt_business', 'requirements' => ['allowedMonths' => [1, 3]], 'duration_prices' => ['12' => 90000]]);
+        $this->patchJson($path, ['published' => true])->assertUnprocessable();
+        $product->update(['duration_prices' => ['3' => 90000]]);
+        $this->patchJson($path, ['published' => true])->assertOk()->assertJsonPath('published', true);
+    }
+
     private function productPayload(Product $product): array
     {
         return $product->only(['name', 'description', 'category', 'brand', 'price', 'published', 'featured', 'subscribable', 'renewal_method', 'duration']);

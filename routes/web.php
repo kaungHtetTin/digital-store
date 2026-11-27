@@ -139,6 +139,7 @@ Route::prefix('api/v1')->middleware(['private-api', 'account-open'])->group(func
             Route::get('data', [AdminController::class, 'data']);
             Route::post('topups/{topup}/review', [AdminController::class, 'review']);
             Route::patch('products/{product}', [AdminController::class, 'product']);
+            Route::patch('products/{product}/publication', [AdminController::class, 'publication']);
             Route::post('payment-methods/{id?}', [AdminController::class, 'method']);
             Route::delete('payment-methods/{id}', [AdminController::class, 'archiveMethod']);
             Route::patch('users/{user}', [AdminController::class, 'user']);

@@ -119,6 +119,24 @@ class AdminController extends Controller
         });
     }
 
+    public function publication(Request $request, Product $product): array
+    {
+        ShopController::permit($request, ['super_admin', 'admin', 'catalog']);
+        $data = $request->validate(['published' => 'required|boolean']);
+
+        return DB::transaction(function () use ($product, $data): array {
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            if ($data['published']) {
+                abort_unless($product->retail_summary['price'] !== null, 422, 'Configure a retail price before publishing.');
+                abort_unless(DB::table('categories')->where('name', $product->category)->exists(), 422, 'Choose a configured product category.');
+            }
+            $product->update(['published' => (bool) $data['published']]);
+            Settings::audit('product.update', (string) $product->id, ['published' => $product->published]);
+
+            return ['id' => $product->id, 'published' => $product->published, 'updated_at' => $product->updated_at->toIso8601String()];
+        });
+    }
+
     public function product(Request $r, Product $product)
     {
         ShopController::permit($r, ['super_admin', 'admin', 'catalog']);
