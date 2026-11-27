@@ -31,8 +31,9 @@ class PurchaseAttempts
             && (! array_key_exists('productId', $result['order']) || $result['order']['productId'] === $order->request_payload['body']['product_id'])
             && (! array_key_exists('productType', $result['order']) || $result['order']['productType'] === $order->request_payload['product_type'])
             && (! array_key_exists('quantity', $result['order']) || $result['order']['quantity'] === $order->quantity)
+            && (($order->request_payload['product_type'] ?? null) !== 'digital_item' || ($result['order']['activationRequired'] ?? null) === (bool) ($order->request_payload['procurement']['requirements']['activationIdentifier'] ?? false))
             && (is_int($amount) || is_float($amount) || is_string($amount)) && (bool) preg_match('/^\d+(?:\.\d+)?$/D', (string) $amount)
-            && in_array($result['payment']['currency'] ?? null, ['VND', 'USD'], true);
+            && in_array($result['payment']['currency'] ?? null, ['VND', 'USD', 'USDT'], true);
     }
 
     public function savedAcceptance(Order $order): ?array

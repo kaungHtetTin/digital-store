@@ -77,7 +77,7 @@ class GoogleAuthController extends Controller
                     if ($current->role !== 'customer' || $current->status !== 'active' || strtolower($current->email) !== $email || ($user && $user->id !== $current->id) || ($current->google_id && $current->google_id !== $googleId)) {
                         throw ValidationException::withMessages(['google' => 'link_mismatch']);
                     }
-                    $current->forceFill(['google_id' => $googleId, 'email_verified_at' => $current->email_verified_at ?? now()])->save();
+                    $current->forceFill(['google_id' => $googleId, 'google_avatar_url' => User::validatedGoogleAvatarUrl($google->getAvatar()), 'email_verified_at' => $current->email_verified_at ?? now()])->save();
                     Settings::audit('security.google.connected', (string) $current->id);
 
                     return $current;
@@ -104,6 +104,7 @@ class GoogleAuthController extends Controller
                 if ($user->role !== 'customer') {
                     throw ValidationException::withMessages(['google' => 'wrong_workspace']);
                 }
+                $user->forceFill(['google_avatar_url' => User::validatedGoogleAvatarUrl($google->getAvatar())])->save();
 
                 return $user;
             });

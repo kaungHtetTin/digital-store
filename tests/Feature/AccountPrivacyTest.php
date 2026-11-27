@@ -240,12 +240,14 @@ class AccountPrivacyTest extends TestCase
 
     public function test_anonymization_removes_profile_authentication_factors_and_discretionary_adjustments_are_blocked(): void
     {
-        $user = $this->customer(['status' => 'closed', 'closed_at' => now()->subDays(40), 'two_factor_secret' => 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [hash('sha256', str_repeat('a', 32))]]);
+        $user = $this->customer(['status' => 'closed', 'closed_at' => now()->subDays(40), 'google_avatar_url' => 'https://lh3.googleusercontent.com/a/old-photo', 'profile_image_path' => 'profile-images/12345678-1234-1234-1234-123456789abc.webp', 'two_factor_secret' => 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [hash('sha256', str_repeat('a', 32))]]);
         $this->policy()->assertOk();
         $this->anonymize($user)->assertOk();
         $this->assertNull($user->fresh()->two_factor_secret);
         $this->assertNull($user->fresh()->two_factor_recovery_codes);
         $this->assertNull($user->fresh()->two_factor_confirmed_at);
+        $this->assertNull($user->fresh()->google_avatar_url);
+        $this->assertNull($user->fresh()->profile_image_path);
         $this->postJson('/api/v1/admin/users/'.$user->id.'/adjustment', ['amount' => 1000, 'direction' => 'credit', 'reason' => 'Attempt closed-profile adjustment.', 'client_key' => (string) Str::uuid()])->assertUnprocessable();
         $this->assertSame(0, $user->fresh()->balance);
     }

@@ -13,13 +13,40 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'phone', 'locale', 'role', 'status', 'email_verified_at'])]
-#[Hidden(['google_id', 'password', 'remember_token', 'two_factor_secret', 'two_factor_confirmed_at', 'two_factor_recovery_codes', 'two_factor_last_step', 'two_factor_setup_expires_at', 'pending_email', 'pending_email_token', 'pending_email_requested_at', 'privacy_hold', 'privacy_hold_reason', 'profile_anonymization_key'])]
+#[Hidden(['google_avatar_url', 'profile_image_path', 'google_id', 'password', 'remember_token', 'two_factor_secret', 'two_factor_confirmed_at', 'two_factor_recovery_codes', 'two_factor_last_step', 'two_factor_setup_expires_at', 'pending_email', 'pending_email_token', 'pending_email_requested_at', 'privacy_hold', 'privacy_hold_reason', 'profile_anonymization_key'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     protected $attributes = ['role' => 'customer', 'status' => 'active', 'locale' => 'en', 'balance' => 0, 'reserved' => 0];
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public static function validatedGoogleAvatarUrl(mixed $url): ?string
+    {
+        if (! is_string($url) || strlen($url) > 2048 || ! filter_var($url, FILTER_VALIDATE_URL) || preg_match('/[\\\\\x00-\x20\x7f]/', $url)) {
+            return null;
+        }
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+
+        return ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port'])
+            && ($host === 'googleusercontent.com' || str_ends_with($host, '.googleusercontent.com')) ? $url : null;
+    }
+
+    public function getProfileImageUrlAttribute(): ?string
+    {
+        $path = $this->profile_image_path;
+        if ($this->status !== 'active' || ! is_string($path) || ! preg_match('#^profile-images/[a-f0-9-]{36}\.webp$#D', $path)) {
+            return null;
+        }
+
+        return route('profile-image.show', ['v' => substr(hash('sha256', $path), 0, 20)], false);
+    }
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->status === 'active' ? ($this->profile_image_url ?? self::validatedGoogleAvatarUrl($this->google_avatar_url)) : null;
+    }
 
     /**
      * Get the attributes that should be cast.

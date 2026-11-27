@@ -71,7 +71,7 @@ class StoreLogoTest extends TestCase
         $this->deleteJson('/api/v1/admin/branding/logo')->assertOk()->assertExactJson(['url' => null]);
         $this->deleteJson('/api/v1/admin/branding/logo')->assertOk();
         $this->assertCount(6, Storage::disk('local')->allFiles());
-        $this->getJson('/manifest.webmanifest')->assertJsonPath('icons.0.src', '/icon-192.png')->assertJsonPath('name', 'Orbit Tools');
+        $this->getJson('/manifest.webmanifest')->assertJsonPath('icons.0.src', '/icon-192.png?v=monelix-frame-v2')->assertJsonPath('name', 'Orbit Tools');
         $this->getJson('/api/v1/store/logo')->assertNotFound();
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'store.logo_removed')->count());
     }
@@ -148,6 +148,6 @@ class StoreLogoTest extends TestCase
         Settings::put('store_logo', ['source' => 'proofs/secret.webp', '192' => 'proofs/secret.webp', '512' => 'proofs/secret.webp']);
         $this->assertNull(StoreBranding::logoUrl());
         $this->getJson('/api/v1/store/logo')->assertNotFound();
-        $this->getJson('/manifest.webmanifest')->assertJsonPath('icons.0.src', '/icon-192.png');
+        $this->getJson('/manifest.webmanifest')->assertJsonPath('icons.0.src', '/icon-192.png?v=monelix-frame-v2');
     }
 }

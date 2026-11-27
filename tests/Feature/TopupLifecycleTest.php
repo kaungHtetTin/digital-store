@@ -18,7 +18,7 @@ class TopupLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_required_transfer_reference_reports_the_field_without_creating_a_request(): void
+    public function test_transfer_reference_and_time_can_be_omitted_even_for_a_legacy_required_method(): void
     {
         $method = DB::table('payment_methods')->first();
         DB::table('payment_methods')->where('id', $method->id)->update(['reference_required' => true]);
@@ -26,11 +26,40 @@ class TopupLifecycleTest extends TestCase
             'payment_method_id' => $method->id,
             'amount' => 50000,
             'payer' => 'Reference validation customer',
-            'transferred_at' => now()->subMinute()->toIso8601String(),
-            'transfer_reference' => '',
             'client_key' => (string) Str::uuid(),
             'proof' => UploadedFile::fake()->image('proof.png'),
-        ])->assertUnprocessable()->assertJsonValidationErrors('transfer_reference')->assertJsonPath('errors.transfer_reference.0', 'Enter the payment transaction reference for this method.');
+        ])->assertCreated()->assertJsonPath('transfer_reference', '')->assertJsonPath('transferred_at', null);
+        $this->assertDatabaseCount('topups', 1);
+        $this->assertSame('pending', Topup::sole()->status);
+        Storage::disk('local')->assertExists(Topup::sole()->proof_path);
+    }
+
+    public function test_blank_optional_fields_preserve_idempotent_retries_without_inventing_a_transfer_time(): void
+    {
+        $customer = User::factory()->create();
+        $payload = ['payment_method_id' => DB::table('payment_methods')->value('id'), 'amount' => 20000, 'payer' => 'Optional fields customer', 'transfer_reference' => '', 'transferred_at' => '', 'client_key' => (string) Str::uuid(), 'proof' => UploadedFile::fake()->image('proof.png')];
+        $id = $this->actingAs($customer)->postJson('/api/v1/topups', $payload)->assertCreated()->json('id');
+        $this->travel(1)->minutes();
+        $this->postJson('/api/v1/topups', $payload)->assertOk()->assertJsonPath('id', $id)->assertJsonPath('transferred_at', null);
+        $this->postJson('/api/v1/topups', [...$payload, 'transfer_reference' => 'CHANGED-REFERENCE'])->assertConflict();
+        $this->postJson('/api/v1/topups', [...$payload, 'transferred_at' => now()->subMinute()->toIso8601String()])->assertConflict();
+        $this->assertDatabaseCount('topups', 1);
+        $this->assertCount(1, Storage::disk('local')->allFiles('proofs'));
+        $this->assertNull(Topup::findOrFail($id)->transferred_at);
+        $this->assertSame(0, $customer->fresh()->balance);
+        $this->assertDatabaseMissing('journals', ['event_key' => 'topup:'.$id]);
+    }
+
+    public function test_optional_transfer_values_are_still_validated_when_provided(): void
+    {
+        $payload = ['payment_method_id' => DB::table('payment_methods')->value('id'), 'amount' => 20000, 'payer' => 'Optional fields customer', 'client_key' => (string) Str::uuid(), 'proof' => UploadedFile::fake()->image('proof.png')];
+        $this->actingAs(User::factory()->create());
+        foreach (['not a date', now()->addDay()->toIso8601String()] as $time) {
+            $this->postJson('/api/v1/topups', [...$payload, 'transferred_at' => $time])->assertUnprocessable()->assertJsonValidationErrors('transferred_at');
+        }
+        $this->postJson('/api/v1/topups', [...$payload, 'transfer_reference' => str_repeat('A', 101)])->assertUnprocessable()->assertJsonValidationErrors('transfer_reference');
+        unset($payload['proof']);
+        $this->postJson('/api/v1/topups', $payload)->assertUnprocessable()->assertJsonValidationErrors('proof');
         $this->assertDatabaseCount('topups', 0);
         $this->assertSame([], Storage::disk('local')->allFiles('proofs'));
     }

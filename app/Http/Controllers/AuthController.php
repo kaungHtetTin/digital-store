@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Rules\AccountPassword;
 use App\Services\AccountSecurity;
+use App\Services\PrivateImages;
 use App\Services\SessionIdentity;
 use App\Services\Settings;
 use Illuminate\Auth\Events\Registered;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -78,12 +80,35 @@ class AuthController extends Controller
         return ['ok' => true];
     }
 
-    public function profile(Request $r)
+    public function profile(Request $r): User
     {
-        $data = $r->validate(['name' => 'required|string|max:100', 'phone' => 'nullable|string|max:30', 'locale' => 'required|in:en,my']);
-        $r->user()->update($data);
+        $data = $r->validate(['name' => 'required|string|max:100', 'phone' => 'nullable|string|max:30', 'locale' => 'required|in:en,my', 'image' => 'sometimes|image|mimes:jpeg,png,webp|max:5120|prohibits:remove_image', 'remove_image' => 'sometimes|boolean']);
+        $removeImage = $r->boolean('remove_image');
+        $changesImage = $r->hasFile('image') || $removeImage;
+        abort_if($changesImage && $r->user()->status !== 'active', 403, 'This account cannot change its profile picture.');
+        unset($data['image'], $data['remove_image']);
+        $path = $r->hasFile('image') ? PrivateImages::store($r->file('image'), 'profile-images', 512) : null;
+        try {
+            return DB::transaction(function () use ($r, $data, $path, $removeImage, $changesImage): User {
+                $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+                abort_if($changesImage && $user->status !== 'active', 403, 'This account cannot change its profile picture.');
+                $user->fill($data);
+                if ($changesImage) {
+                    $user->forceFill(['profile_image_path' => $removeImage ? null : $path]);
+                }
+                $user->save();
+                if ($changesImage) {
+                    Settings::audit($removeImage ? 'profile.image.removed' : 'profile.image.updated', (string) $user->id);
+                }
 
-        return $r->user();
+                return $user->append(['avatar_url', 'profile_image_url']);
+            });
+        } catch (\Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $exception;
+        }
     }
 
     public function preferences(Request $request): array

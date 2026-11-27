@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class ShopController extends Controller
 {
@@ -50,7 +49,7 @@ class ShopController extends Controller
             return [...(array) $category, 'label' => $locale === 'my' && trim($category->name_my ?? '') !== '' ? $category->name_my : $category->name];
         });
         $labels = $categories->pluck('label', 'name');
-        $products = Product::where('published', true)->where(fn ($query) => $query->whereNull('supplier_id')->orWhereIn('supplier_id', Supplier::where('enabled', true)->whereIn('driver', array_keys(config('shop.supplier_drivers', [])))->select('id')))->where('price', '>', 0)->whereIn('type', ['account', 'slot', 'upgrade_account'])->whereNotIn('category', DB::table('categories')->where('active', false)->select('name'))->orderBy('sort_order')->orderBy('id')->get()->filter(fn (Product $product): bool => $product->retail_summary['price'] !== null)->values()->map(function (Product $product) use ($locale, $labels): array {
+        $products = Product::where('published', true)->where(fn ($query) => $query->whereNull('supplier_id')->orWhereIn('supplier_id', Supplier::where('enabled', true)->whereIn('driver', array_keys(config('shop.supplier_drivers', [])))->select('id')))->where('price', '>', 0)->whereIn('type', ['account', 'slot', 'upgrade_account', 'digital_item'])->whereNotIn('category', DB::table('categories')->where('active', false)->select('name'))->orderBy('sort_order')->orderBy('id')->get()->filter(fn (Product $product): bool => $product->retail_summary['price'] !== null)->values()->map(function (Product $product) use ($locale, $labels): array {
             $row = collect($product)->except(['native_amount', 'native_currency', 'provider_id', 'translations'])->merge($product->localizedContent($locale))->all();
             $row['category_label'] = $labels[$product->category] ?? $product->category;
             if (! $row['retail_summary']['uses_variants']) {
@@ -60,7 +59,7 @@ class ShopController extends Controller
             return $row;
         });
 
-        return ['locale' => $locale, 'sections' => Permissions::sections($r->user()), 'abilities' => Permissions::abilities($r->user()), 'google_enabled' => (! $r->user() || $r->user()->role === 'customer') && (bool) (config('services.google.client_id') && config('services.google.client_secret')), 'google_connected' => $r->user()?->role === 'customer' && $r->user()->google_id !== null, 'csrf' => csrf_token(), 'user' => $r->user(), 'demo' => Settings::demo(), 'products' => $products, 'categories' => $categories, 'payment_methods' => DB::table('payment_methods')->where('active', true)->where('archived', false)->orderBy('sort_order')->get()->map(function ($method) {
+        return ['locale' => $locale, 'sections' => Permissions::sections($r->user()), 'abilities' => Permissions::abilities($r->user()), 'google_enabled' => (! $r->user() || $r->user()->role === 'customer') && (bool) (config('services.google.client_id') && config('services.google.client_secret')), 'google_connected' => $r->user()?->role === 'customer' && $r->user()->google_id !== null, 'csrf' => csrf_token(), 'user' => $r->user()?->append(['avatar_url', 'profile_image_url']), 'demo' => Settings::demo(), 'products' => $products, 'categories' => $categories, 'payment_methods' => DB::table('payment_methods')->where('active', true)->where('archived', false)->orderBy('sort_order')->get()->map(function ($method) {
             $row = (array) $method;
             $row['qr_url'] = CatalogController::qrUrl($row['id'], $row['qr_path']);
             unset($row['qr_path']);
@@ -127,12 +126,14 @@ class ShopController extends Controller
     public function topup(Request $r)
     {
         self::money($r);
-        $d = $r->validate(['payment_method_id' => 'required|integer', 'amount' => 'required|integer|min:1|max:10000000', 'transfer_reference' => 'nullable|string|max:100', 'payer' => 'required|string|max:100', 'transferred_at' => 'required|date|before_or_equal:now', 'client_key' => 'required|uuid', 'proof' => 'required|image|mimes:jpeg,png,webp|max:5120|dimensions:max_width=12000,max_height=12000']);
+        $d = $r->validate(['payment_method_id' => 'required|integer', 'amount' => 'required|integer|min:1|max:10000000', 'transfer_reference' => 'nullable|string|max:100', 'payer' => 'required|string|max:100', 'transferred_at' => 'nullable|date|before_or_equal:now', 'client_key' => 'required|uuid', 'proof' => 'required|image|mimes:jpeg,png,webp|max:5120|dimensions:max_width=12000,max_height=12000']);
         $d['amount'] = (int) $d['amount'];
         $d['payment_method_id'] = (int) $d['payment_method_id'];
         $d['transfer_reference'] = trim($d['transfer_reference'] ?? '');
+        $d['transferred_at'] = $d['transferred_at'] ?? null;
         $hash = hash_file('sha256', $r->file('proof')->getRealPath());
-        $matches = fn (Topup $old): bool => $old->amount === $d['amount'] && $old->payment_method_id === $d['payment_method_id'] && $old->transfer_reference === $d['transfer_reference'] && $old->proof_hash === $hash && $old->payer === $d['payer'] && strtotime($old->transferred_at) === strtotime($d['transferred_at']);
+        $matches = fn (Topup $old): bool => $old->amount === $d['amount'] && $old->payment_method_id === $d['payment_method_id'] && $old->transfer_reference === $d['transfer_reference'] && $old->proof_hash === $hash && $old->payer === $d['payer']
+            && ($old->transferred_at === null ? $d['transferred_at'] === null : ($d['transferred_at'] !== null && strtotime($old->transferred_at) === strtotime($d['transferred_at'])));
         if ($old = Topup::where('user_id', $r->user()->id)->where('client_key', $d['client_key'])->first()) {
             abort_unless($matches($old), 409, 'This request key was already used for a different top-up.');
 
@@ -142,9 +143,6 @@ class ShopController extends Controller
         $method = DB::table('payment_methods')->where('id', $d['payment_method_id'])->where('active', true)->where('archived', false)->first();
         abort_unless($method && $d['amount'] >= $method->minimum && $d['amount'] <= $method->maximum, 422, 'Choose an active payment method and an amount within its limits.');
         abort_if(Topup::where('user_id', $r->user()->id)->where('status', 'pending')->count() >= 3, 422, 'You already have three pending top-ups.');
-        if ($method->reference_required && $d['transfer_reference'] === '') {
-            throw ValidationException::withMessages(['transfer_reference' => 'Enter the payment transaction reference for this method.']);
-        }
         $path = PrivateImages::store($r->file('proof'), 'proofs');
         try {
             [$topup,$created] = DB::transaction(function () use ($r, $d, $path, $hash, $matches): array {
@@ -158,9 +156,6 @@ class ShopController extends Controller
                 FinancialMaintenance::assertOpen();
                 $method = DB::table('payment_methods')->where('id', $d['payment_method_id'])->where('active', true)->where('archived', false)->first();
                 abort_unless($method && $d['amount'] >= $method->minimum && $d['amount'] <= $method->maximum, 422, 'Choose an active payment method and an amount within its limits.');
-                if ($method->reference_required && $d['transfer_reference'] === '') {
-                    throw ValidationException::withMessages(['transfer_reference' => 'Enter the payment transaction reference for this method.']);
-                }
                 abort_if(Topup::where('user_id', $r->user()->id)->where('status', 'pending')->count() >= 3, 422, 'You already have three pending top-ups.');
                 $topup = Topup::create(collect($d)->except('proof')->all() + ['reference' => 'TU-'.Str::upper(Str::random(10)), 'user_id' => $r->user()->id, 'method_snapshot' => (array) $method, 'proof_path' => $path, 'proof_hash' => $hash]);
 

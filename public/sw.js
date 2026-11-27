@@ -1,4 +1,4 @@
-const CACHE='nexa-public-daccce5316b7249a';
+const CACHE='nexa-public-ae65136bbbb2583c';
 const PUBLIC_FILES=['/offline.html','/icon.svg','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_FILES))));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});

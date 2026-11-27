@@ -106,6 +106,16 @@ class Provider
         if ($endpoint === 'purchase' && $replay && ! $driver->supportsIdempotency()) {
             throw new ProviderRequestNotSent('This supplier does not support safe purchase replay. Verify the original outcome with the supplier.');
         }
+        if ($endpoint === 'purchase' && $replay && $this->supplier()->driver === 'batman') {
+            $endpoint = 'purchase_lookup';
+            $data = ['idempotency_key' => $idempotency];
+            $idempotency = null;
+        }
+        if ($endpoint === 'purchase' && $replay && $this->supplier()->driver === 'bearai') {
+            $endpoint = 'purchase_lookup';
+            $data['external_order_id'] = $idempotency;
+            $idempotency = null;
+        }
         $credentials = $this->credentials();
         $supplier = $this->supplier();
         if ($expectedFingerprint !== null && ! hash_equals($expectedFingerprint, $this->credentialsFingerprint($supplier, $credentials))) {
@@ -125,6 +135,9 @@ class Provider
         }
         if (! $driver->configured($credentials)) {
             throw new ProviderRequestNotSent('Provider credentials are not configured.');
+        }
+        if ($endpoint === 'purchase' && $driver instanceof BearAiDriver) {
+            $driver->assertPurchaseAllowed($this->request('products', expectedFingerprint: $expectedFingerprint), $data);
         }
         if ($quiet = Cache::get($this->settingKey('provider_quiet_until'))) {
             throw new ProviderRequestNotSent('Provider is cooling down after a rate limit.', is_int($quiet) ? max(1, $quiet - now()->timestamp) : 12);
@@ -183,6 +196,9 @@ class Provider
             }
 
             $normalized = $driver->normalize($text, $endpoint);
+            if ($endpoint === 'products' && $supplier->driver === 'batman' && in_array(strtolower((string) $response->header('X-Catalog-Stale')), ['true', '1'], true)) {
+                $normalized['metadata']['_catalog_products_list'] = false;
+            }
             $body = $normalized['body'];
             $valid = $normalized['valid'];
             $metadata = $normalized['metadata'];

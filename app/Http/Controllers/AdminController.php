@@ -8,6 +8,7 @@ use App\Jobs\CheckRenewals;
 use App\Jobs\PurchaseOrder;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Supplier;
 use App\Models\Topup;
 use App\Models\User;
 use App\Services\AccountPrivacy;
@@ -75,10 +76,16 @@ class AdminController extends Controller
         }
         if ($section === 'products' && $catalog) {
             $result['catalog_sync'] = app(CatalogSync::class)->status();
+            $result['filter_options'] = [
+                'categories' => Product::whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
+                'brands' => Product::whereNotNull('brand')->where('brand', '!=', '')->distinct()->orderBy('brand')->pluck('brand'),
+                'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
+            ];
+            $result['product_count'] = Product::count();
         }
         if ($section === 'settings' && $role === 'super_admin') {
             $store = Settings::storefront();
-            $result['settings'] = [...app(SupplierExposure::class)->policy(), ...app(SupplierWalletMonitor::class)->thresholds(), 'store_name' => $store['name'], 'logo_url' => $store['logo_url'], 'support_hours' => $store['support_hours'], 'help_content' => $store['help_content'], 'support_contact' => $store['support_contact'], 'notice' => $store['notice'], 'terms' => $store['terms'], 'privacy' => $store['privacy'], 'fx_VND' => Settings::get('fx_VND'), 'fx_USD' => Settings::get('fx_USD'), 'financial_maintenance' => FinancialMaintenance::active(), 'sales_paused' => (bool) Settings::get('sales_paused', false), 'last_sync' => Settings::get('last_sync'), 'support_reply_email_delay_minutes' => Settings::supportReplyEmailDelay(), 'provider_configured' => (bool) app(Provider::class)->key()];
+            $result['settings'] = [...app(SupplierExposure::class)->policy(), ...app(SupplierWalletMonitor::class)->thresholds(), 'store_name' => $store['name'], 'logo_url' => $store['logo_url'], 'support_hours' => $store['support_hours'], 'help_content' => $store['help_content'], 'support_contact' => $store['support_contact'], 'notice' => $store['notice'], 'terms' => $store['terms'], 'privacy' => $store['privacy'], 'fx_VND' => Settings::get('fx_VND'), 'fx_USD' => Settings::get('fx_USD'), 'fx_USDT' => Settings::get('fx_USDT'), 'financial_maintenance' => FinancialMaintenance::active(), 'sales_paused' => (bool) Settings::get('sales_paused', false), 'last_sync' => Settings::get('last_sync'), 'support_reply_email_delay_minutes' => Settings::supportReplyEmailDelay(), 'provider_configured' => (bool) app(Provider::class)->key()];
         }
         $result['page'] = $page;
         $result['applied_filters'] = $filters;
@@ -254,7 +261,11 @@ class AdminController extends Controller
             $fingerprint = $order->request_payload['fingerprint'] ?? null;
             abort_unless(is_string($fingerprint) && $fingerprint !== '', 422, 'Original supplier identity is missing. Verify the outcome with the original supplier.');
             try {
-                $result = $provider->forOrder($order)->request('orders', ['orderCode' => $order->provider_code], expectedFingerprint: $fingerprint);
+                $lookup = ['orderCode' => $order->provider_code];
+                if ($provider->forOrder($order)->supplier()->driver === 'bearai') {
+                    $lookup += array_intersect_key($order->request_payload['body'], array_flip(['max_unit_price', 'purchase_terms', 'activation_url']));
+                }
+                $result = $provider->forOrder($order)->request('orders', $lookup, expectedFingerprint: $fingerprint);
             } catch (ProviderRequestNotSent $exception) {
                 abort(422, $exception->getMessage());
             }
@@ -292,8 +303,8 @@ class AdminController extends Controller
     public function settings(Request $r)
     {
         ShopController::permit($r, ['super_admin']);
-        $d = $r->validate(['store_name' => ['sometimes', 'string', 'max:100', 'not_regex:/[\x00-\x1F\x7F]/u'], 'support_hours' => 'sometimes|string|max:200', 'help_content' => 'sometimes|nullable|string|max:15000', 'support_contact' => 'sometimes|nullable|string|max:500', 'notice' => 'nullable|string|max:1000', 'terms' => 'sometimes|string|max:15000', 'privacy' => 'sometimes|string|max:15000', 'fx_VND' => 'sometimes|numeric|gt:0', 'fx_USD' => 'sometimes|numeric|gt:0', 'financial_maintenance' => 'sometimes|boolean', 'sales_paused' => 'sometimes|boolean', 'provider_key' => 'sometimes|nullable|string|max:250', 'support_reply_email_delay_minutes' => 'sometimes|integer|min:1|max:1440', 'supplier_order_limit_mmk' => 'sometimes|nullable|integer|min:1|max:100000000000', 'supplier_open_limit_mmk' => 'sometimes|nullable|integer|min:1|max:100000000000', 'supplier_cost_increase_percent' => 'sometimes|nullable|integer|min:0|max:1000', 'minimum_margin_percent' => 'sometimes|nullable|integer|min:0|max:99', 'supplier_min_balance_VND' => 'sometimes|nullable|numeric|min:0|max:1000000000000', 'supplier_min_balance_USD' => 'sometimes|nullable|numeric|min:0|max:1000000000000']);
-        foreach (['supplier_min_balance_VND', 'supplier_min_balance_USD'] as $field) {
+        $d = $r->validate(['store_name' => ['sometimes', 'string', 'max:100', 'not_regex:/[\x00-\x1F\x7F]/u'], 'support_hours' => 'sometimes|string|max:200', 'help_content' => 'sometimes|nullable|string|max:15000', 'support_contact' => 'sometimes|nullable|string|max:500', 'notice' => 'nullable|string|max:1000', 'terms' => 'sometimes|string|max:15000', 'privacy' => 'sometimes|string|max:15000', 'fx_VND' => 'sometimes|numeric|gt:0', 'fx_USD' => 'sometimes|numeric|gt:0', 'fx_USDT' => 'sometimes|numeric|gt:0', 'financial_maintenance' => 'sometimes|boolean', 'sales_paused' => 'sometimes|boolean', 'provider_key' => 'sometimes|nullable|string|max:250', 'support_reply_email_delay_minutes' => 'sometimes|integer|min:1|max:1440', 'supplier_order_limit_mmk' => 'sometimes|nullable|integer|min:1|max:100000000000', 'supplier_open_limit_mmk' => 'sometimes|nullable|integer|min:1|max:100000000000', 'supplier_cost_increase_percent' => 'sometimes|nullable|integer|min:0|max:1000', 'minimum_margin_percent' => 'sometimes|nullable|integer|min:0|max:99', 'supplier_min_balance_VND' => 'sometimes|nullable|numeric|min:0|max:1000000000000', 'supplier_min_balance_USD' => 'sometimes|nullable|numeric|min:0|max:1000000000000', 'supplier_min_balance_USDT' => 'sometimes|nullable|numeric|min:0|max:1000000000000']);
+        foreach (['supplier_min_balance_VND', 'supplier_min_balance_USD', 'supplier_min_balance_USDT'] as $field) {
             if (isset($d[$field])) {
                 $d[$field] = app(OrderCosts::class)->decimal($d[$field], $field);
             }

@@ -21,7 +21,7 @@ class SupplierWalletMonitor
 
     public function thresholds(): array
     {
-        return ['supplier_min_balance_VND' => Settings::get($this->provider->settingKey('supplier_min_balance_VND')), 'supplier_min_balance_USD' => Settings::get($this->provider->settingKey('supplier_min_balance_USD'))];
+        return ['supplier_min_balance_VND' => Settings::get($this->provider->settingKey('supplier_min_balance_VND')), 'supplier_min_balance_USD' => Settings::get($this->provider->settingKey('supplier_min_balance_USD')), 'supplier_min_balance_USDT' => Settings::get($this->provider->settingKey('supplier_min_balance_USDT'))];
     }
 
     public function refresh(): array
@@ -37,7 +37,7 @@ class SupplierWalletMonitor
         try {
             $result = $this->provider->request('balance', expectedFingerprint: $ticket['fingerprint']);
             $balance = $result['balance'] ?? null;
-            abort_unless(($ticket['demo'] || (($result['_http'] ?? null) === 200 && ($result['_valid_json'] ?? null) === true)) && ($result['success'] ?? null) === true && in_array($result['walletCurrency'] ?? null, ['VND', 'USD'], true) && is_numeric($balance) && strlen((string) $balance) <= 80 && is_finite((float) $balance) && (float) $balance >= 0 && preg_match('/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,2})?$/D', trim((string) $balance)) === 1, 502, 'Supplier wallet balance is unavailable. Check the connection and try again.');
+            abort_unless(($ticket['demo'] || (($result['_http'] ?? null) === 200 && ($result['_valid_json'] ?? null) === true)) && ($result['success'] ?? null) === true && in_array($result['walletCurrency'] ?? null, ['VND', 'USD', 'USDT'], true) && is_numeric($balance) && strlen((string) $balance) <= 80 && is_finite((float) $balance) && (float) $balance >= 0 && preg_match('/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,2})?$/D', trim((string) $balance)) === 1, 502, 'Supplier wallet balance is unavailable. Check the connection and try again.');
             $amount = (string) BigDecimal::of(trim((string) $balance))->strippedOfTrailingZeros();
             $this->finish($ticket, ['balance' => $amount, 'currency' => $result['walletCurrency']]);
 
@@ -79,7 +79,7 @@ class SupplierWalletMonitor
         try {
             if (is_array($observation) && $matches($observation)) {
                 $currency = $observation['currency'] ?? null;
-                if (! in_array($currency, ['VND', 'USD'], true) || ! is_string($observation['balance'] ?? null) || ! is_string($observation['at'] ?? null) || trim($observation['at']) === '') {
+                if (! in_array($currency, ['VND', 'USD', 'USDT'], true) || ! is_string($observation['balance'] ?? null) || ! is_string($observation['at'] ?? null) || trim($observation['at']) === '') {
                     throw new \UnexpectedValueException;
                 }
                 $balance = BigDecimal::of($observation['balance']);

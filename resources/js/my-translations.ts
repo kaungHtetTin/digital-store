@@ -191,6 +191,9 @@ const storefront:Record<string,string>={
  'Password reset. Please sign in.':'စကားဝှက် ပြန်သတ်မှတ်ပြီးပါပြီ။ အကောင့်ဝင်ပါ။',
  'Your session has expired. Sign in again to continue.':'အကောင့်ဝင်ထားသည့် သက်တမ်းကုန်ပါပြီ။ ဆက်လုပ်ရန် ပြန်လည်ဝင်ရောက်ပါ။',
  'Your account session changed. Please try again.':'အသုံးပြုနေသော အကောင့် ပြောင်းလဲသွားပါပြီ။ ပြန်လည်ကြိုးစားပါ။',
+ 'Add your payment screenshot.':'ငွေလွှဲအထောက်အထားပုံ ထည့်ပါ။',
+ 'Optional':'မဖြည့်လည်း ရပါသည်',
+ 'Not provided':'မဖော်ပြထားပါ',
  'Add your payment screenshot and transfer time.':'ငွေလွှဲအထောက်အထားပုံနှင့် ငွေလွှဲချိန်ကို ဖြည့်ပါ။',
  'Email or password is incorrect.':'အီးမေးလ် သို့မဟုတ် စကားဝှက် မမှန်ပါ။',
 };

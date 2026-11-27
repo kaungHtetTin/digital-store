@@ -114,7 +114,7 @@ class CatalogSync
             throw new CatalogSyncFailed('invalid_envelope', 'Supplier catalog format is invalid. The previous catalog was retained.');
         }
         $source = $response['products'];
-        if (array_key_exists('walletCurrency', $response) && ! in_array($response['walletCurrency'], ['VND', 'USD'], true)) {
+        if (array_key_exists('walletCurrency', $response) && ! in_array($response['walletCurrency'], ['VND', 'USD', 'USDT'], true)) {
             throw new CatalogSyncFailed('invalid_envelope', 'Supplier wallet currency is unsupported. The previous catalog was retained.');
         }
         foreach (['pagination', 'nextCursor', 'nextPage', 'next'] as $key) {
@@ -141,7 +141,7 @@ class CatalogSync
         $items = [];
         $ids = [];
         foreach ($source as $item) {
-            if (! is_array($item) || ! $this->text($item['productId'] ?? null, 255) || trim($item['productId']) !== $item['productId'] || ! $this->text($item['name'] ?? null, 255) || ! in_array($item['productType'] ?? null, ['account', 'slot', 'upgrade_account'], true) || ! is_array($item['price'] ?? null) || ! in_array($item['price']['currency'] ?? null, ['VND', 'USD'], true) || ! is_array($item['availability'] ?? null) || ! array_key_exists('available', $item['availability']) || ! is_array($item['promotions'] ?? null) || ! array_is_list($item['promotions']) || isset($ids[$item['productId']])) {
+            if (! is_array($item) || ! $this->text($item['productId'] ?? null, 255) || trim($item['productId']) !== $item['productId'] || ! $this->text($item['name'] ?? null, 255) || ! in_array($item['productType'] ?? null, ['account', 'slot', 'upgrade_account', 'digital_item'], true) || ! is_array($item['price'] ?? null) || ! in_array($item['price']['currency'] ?? null, ['VND', 'USD', 'USDT'], true) || ! is_array($item['availability'] ?? null) || ! array_key_exists('available', $item['availability']) || ! is_array($item['promotions'] ?? null) || ! array_is_list($item['promotions']) || isset($ids[$item['productId']])) {
                 throw new CatalogSyncFailed('invalid_product', 'Supplier catalog has an invalid or duplicate product. The previous catalog was retained.');
             }
             if (array_key_exists('walletCurrency', $response) && $response['walletCurrency'] !== $item['price']['currency']) {
@@ -177,9 +177,27 @@ class CatalogSync
         $requirements = array_key_exists('purchaseRequirements', $item) ? $item['purchaseRequirements'] : [];
         $bad = ! is_array($requirements) || ($requirements && array_is_list($requirements));
         if (! $bad) {
-            $bad = (bool) array_diff(array_keys($requirements), ['customerEmail', 'customerAccounts', 'slotMonths', 'quantityFixed', 'allowedMonths']);
-            foreach (['customerEmail', 'customerAccounts', 'slotMonths'] as $key) {
+            $bad = (bool) array_diff(array_keys($requirements), ['customerEmail', 'customerAccounts', 'slotMonths', 'quantityFixed', 'allowedMonths', 'activationIdentifier', 'digitalDelivery', 'minQuantity', 'maxQuantity', 'purchaseTerms', 'activationUrl']);
+            foreach (['customerEmail', 'customerAccounts', 'slotMonths', 'activationIdentifier', 'digitalDelivery'] as $key) {
                 $bad = $bad || (array_key_exists($key, $requirements) && ! is_bool($requirements[$key]));
+            }
+            foreach (['minQuantity', 'maxQuantity'] as $key) {
+                if (array_key_exists($key, $requirements)) {
+                    if (! $this->whole($requirements[$key], 1, 10000) || $item['productType'] !== 'digital_item') {
+                        $bad = true;
+                    } else {
+                        $requirements[$key] = (int) $requirements[$key];
+                    }
+                }
+            }
+            $bad = $bad || ($requirements['minQuantity'] ?? 1) > ($requirements['maxQuantity'] ?? 100);
+            if (array_key_exists('purchaseTerms', $requirements)) {
+                $bad = $bad || $item['productType'] !== 'digital_item' || ! is_string($requirements['purchaseTerms']) || mb_strlen($requirements['purchaseTerms']) > 20000;
+            }
+            if (array_key_exists('activationUrl', $requirements)) {
+                $url = $requirements['activationUrl'];
+                $bad = $bad || $item['productType'] !== 'digital_item' || ! is_string($url) || strlen($url) > 2048
+                    || ($url !== '' && (! filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_SCHEME) !== 'https' || parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_PASS) !== null));
             }
             if (array_key_exists('quantityFixed', $requirements)) {
                 if (! $this->whole($requirements['quantityFixed'], 1, 100)) {
@@ -205,6 +223,8 @@ class CatalogSync
                 }
             }
             $special = $item['productId'] === 'slot_chatgpt_business';
+            $bad = $bad || ((($requirements['activationIdentifier'] ?? false) || ($requirements['digitalDelivery'] ?? false)) && $item['productType'] !== 'digital_item');
+            $bad = $bad || (($requirements['activationIdentifier'] ?? false) && ($requirements['quantityFixed'] ?? null) !== 1);
             $bad = $bad || (($requirements['customerAccounts'] ?? false) && $item['productType'] !== 'upgrade_account') || (($requirements['slotMonths'] ?? false) && ! $special) || (isset($requirements['allowedMonths']) && ! $special);
             $bad = $bad || ($special && ($item['productType'] !== 'slot' || ($requirements['slotMonths'] ?? false) !== true || empty($requirements['allowedMonths']) || ($requirements['quantityFixed'] ?? 1) !== 1));
         }

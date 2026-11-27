@@ -17,7 +17,7 @@ class Commerce
 {
     public function procurementSnapshot(Product $product): array
     {
-        if (! in_array($product->native_currency, ['VND', 'USD'], true)) {
+        if (! in_array($product->native_currency, ['VND', 'USD', 'USDT'], true)) {
             throw ValidationException::withMessages(['product' => 'Pricing is temporarily unavailable. Please try again later.']);
         }
         try {
@@ -73,8 +73,11 @@ class Commerce
 
     public function inputs(Product $product, array $data): array
     {
-        $rules = ['quantity' => 'required|integer|min:1|max:100'];
         $req = $product->requirements ?? [];
+        $rules = ['quantity' => 'required|integer|min:'.($req['minQuantity'] ?? 1).'|max:'.($req['maxQuantity'] ?? 100)];
+        if (($req['purchaseTerms'] ?? '') !== '') {
+            $rules['accept_purchase_terms'] = 'required|accepted';
+        }
         if ($product->type === 'slot' || ($req['customerEmail'] ?? false)) {
             $rules['customer_email'] = 'required|email|max:254';
         }
@@ -84,7 +87,13 @@ class Commerce
         if ($product->type === 'upgrade_account') {
             $rules += ['customer_accounts' => 'required|array|size:'.($data['quantity'] ?? 1), 'customer_accounts.*' => 'required|string|max:500|distinct'];
         }
+        if ($req['activationIdentifier'] ?? false) {
+            $rules['activation_identifier'] = 'required|string|max:500|not_regex:/[\x00-\x1f\x7f]/';
+        }
         $valid = validator($data, $rules)->validate();
+        if (isset($valid['accept_purchase_terms'])) {
+            $valid['accept_purchase_terms'] = true;
+        }
         if (($product->type === 'slot' || isset($req['quantityFixed'])) && $valid['quantity'] !== ($req['quantityFixed'] ?? 1)) {
             throw ValidationException::withMessages(['quantity' => 'This product requires a fixed quantity.']);
         }
@@ -103,7 +112,7 @@ class Commerce
         if (DB::table('categories')->where('name', $p->category)->where('active', false)->exists()) {
             throw ValidationException::withMessages(['product' => 'This category is currently unavailable.']);
         }
-        if (! $p->published || $p->price <= 0 || ! in_array($p->type, ['account', 'slot', 'upgrade_account']) || $p->stock === 0) {
+        if (! $p->published || $p->price <= 0 || ! in_array($p->type, ['account', 'slot', 'upgrade_account', 'digital_item']) || $p->stock === 0) {
             throw ValidationException::withMessages(['product' => 'This product is currently unavailable.']);
         }
         if (! Settings::demo() && (! $p->synced_at || $p->synced_at->lt(now()->subMinutes(15)))) {
@@ -150,7 +159,7 @@ class Commerce
         return DB::transaction(function () use ($user, $product, $quantity, $total, $inputs, $clientKey, $quote) {
             $old = Order::where('user_id', $user->id)->where('client_key', $clientKey)->first();
             if ($old) {
-                abort_unless($old->product_id === $product->id && $old->total === $total && $old->quote_id === $quote && $old->request_payload['body'] === ['product_id' => $product->provider_id, ...$inputs], 409, 'Idempotency key already used with different input.');
+                abort_unless($old->product_id === $product->id && $old->total === $total && $old->quote_id === $quote && ($old->request_payload['inputs'] ?? array_diff_key($old->request_payload['body'], ['product_id' => true])) === $inputs, 409, 'Idempotency key already used with different input.');
 
                 return $old;
             }
@@ -179,10 +188,13 @@ class Commerce
                 throw ValidationException::withMessages(['quantity' => 'Requested quantity exceeds current stock.']);
             }
             $payload = ['product_id' => $product->provider_id, ...$inputs];
+            if (app(Provider::class)->forProduct($product)->supplier()->driver === 'bearai') {
+                $payload += ['max_unit_price' => $snapshot['native_amount'], 'purchase_terms' => $snapshot['requirements']['purchaseTerms'] ?? '', 'activation_url' => $snapshot['requirements']['activationUrl'] ?? ''];
+            }
             $estimate = app(OrderCosts::class)->estimate($product, $quantity, $snapshot['fx_rate']);
             $exposure = app(SupplierExposure::class);
             $exposure->assertAllowed($estimate['estimated_cost_mmk'], retail: $total);
-            $order = Order::create(['reference' => 'NX-'.Str::upper(Str::random(10)), 'user_id' => $user->id, 'supplier_id' => $snapshot['supplier_id'], 'product_id' => $product->id, 'quote_id' => $quote, 'product_name' => $productName, 'quantity' => $quantity, 'total' => $total, 'provider_key' => (string) Str::uuid(), 'request_payload' => ['body' => $payload, 'fingerprint' => $snapshot['fingerprint'], 'expected_currency' => $snapshot['currency'], 'product_type' => $snapshot['product_type'], 'plan' => $snapshot['plan'], 'procurement' => $snapshot, 'exposure_policy' => $exposure->policy()], 'client_key' => $clientKey, 'fx_rate' => $snapshot['fx_rate'], ...$estimate]);
+            $order = Order::create(['reference' => 'NX-'.Str::upper(Str::random(10)), 'user_id' => $user->id, 'supplier_id' => $snapshot['supplier_id'], 'product_id' => $product->id, 'quote_id' => $quote, 'product_name' => $productName, 'quantity' => $quantity, 'total' => $total, 'provider_key' => (string) Str::uuid(), 'request_payload' => ['body' => $payload, 'inputs' => $inputs, 'fingerprint' => $snapshot['fingerprint'], 'expected_currency' => $snapshot['currency'], 'product_type' => $snapshot['product_type'], 'plan' => $snapshot['plan'], 'procurement' => $snapshot, 'exposure_policy' => $exposure->policy()], 'client_key' => $clientKey, 'fx_rate' => $snapshot['fx_rate'], ...$estimate]);
             app(Wallet::class)->post($user, 'reserve:'.$order->id, 'reservation', $total, $order->reference, 'Reserved for '.$productName, 0, $total, 'wallet:'.$user->id.':available', 'wallet:'.$user->id.':reserved');
             PurchaseOrder::dispatch($order->id)->beforeCommit();
 
@@ -207,6 +219,9 @@ class Commerce
             $accounts = $result['delivery']['accounts'] ?? null;
             $validAccounts = is_array($accounts) ? array_values(array_filter($accounts, fn ($account): bool => is_array($account) && is_string($account['user'] ?? null) && trim($account['user']) !== '' && is_string($account['password'] ?? null) && trim($account['password']) !== '')) : [];
             $missingDelivery = $complete && ($order->request_payload['product_type'] ?? $order->product->type) === 'account' && (count($validAccounts) < $order->quantity || count($validAccounts) !== (is_array($accounts) ? count($accounts) : 0));
+            if ($complete && ($order->request_payload['product_type'] ?? $order->product->type) === 'digital_item' && ($order->request_payload['procurement']['requirements']['digitalDelivery'] ?? false)) {
+                $missingDelivery = ! $this->validDigitalDelivery($result['delivery'] ?? null, $order->quantity);
+            }
             $delivery = is_array($result['delivery'] ?? null) ? $result['delivery'] : null;
             if ($delivery && array_key_exists('accounts', $delivery)) {
                 $delivery['accounts'] = array_map(function (array $account): array {
@@ -257,6 +272,17 @@ class Commerce
             }
             $status = $providerOrder['status'] ?? null;
             if ($status === 'completed') {
+                if (($order->request_payload['product_type'] ?? $order->product->type) === 'digital_item') {
+                    abort_unless(($providerOrder['productId'] ?? null) === $order->request_payload['body']['product_id'] && ($providerOrder['quantity'] ?? null) === $order->quantity, 422, 'Supplier product or quantity does not match this order.');
+                    abort_unless(($providerOrder['activationRequired'] ?? null) === (bool) ($order->request_payload['procurement']['requirements']['activationIdentifier'] ?? false), 422, 'Supplier delivery requirements changed. Review this order.');
+                    $delivery = $providerOrder['delivery'] ?? null;
+                    if (($order->request_payload['procurement']['requirements']['digitalDelivery'] ?? false) && ! $this->validDigitalDelivery($delivery, $order->quantity)) {
+                        $order->update(['status' => 'review_required', 'fulfillment_status' => 'exception', 'error' => 'Supplier delivery is incomplete. Reconcile the original order.']);
+
+                        return;
+                    }
+                    $order->update(['delivery' => $delivery]);
+                }
                 if (($order->request_payload['product_type'] ?? $order->product->type) === 'account' && empty($order->delivery['accounts'])) {
                     $order->update(['status' => 'review_required', 'fulfillment_status' => 'exception', 'error' => 'Supplier reports completion but account credentials are missing. Retrieve delivery from the supplier before completing locally.']);
 
@@ -286,6 +312,14 @@ class Commerce
                 $order->update(['status' => 'review_required', 'error' => 'Supplier status requires review. No automatic refund or replacement was created.']);
             }
         });
+    }
+
+    private function validDigitalDelivery(mixed $delivery, int $quantity): bool
+    {
+        $items = is_array($delivery) ? ($delivery['items'] ?? null) : null;
+
+        return is_array($items) && array_is_list($items) && count($items) === $quantity
+            && count(array_filter($items, fn (mixed $item): bool => is_string($item) && trim($item) !== '' && strlen($item) <= 100000)) === $quantity;
     }
 
     public function complete(Order $order, ?\DateTimeInterface $activatedAt = null): void

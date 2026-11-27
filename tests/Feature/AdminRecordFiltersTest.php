@@ -163,4 +163,22 @@ class AdminRecordFiltersTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'catalog']))->getJson('/api/v1/admin/subscriptions?billing_status=ready')->assertForbidden();
 
     }
+
+    public function test_product_filters_distinguish_zero_prices_false_flags_and_unknown_stock(): void
+    {
+        $products = Product::orderBy('id')->take(3)->get();
+        foreach ($products as $index => $product) {
+            $product->update(['name' => 'Filter edge '.$index, 'price' => $index * 100, 'stock' => [null, 0, 5][$index], 'featured' => $index === 2]);
+        }
+        $this->actingAs($this->admin());
+        foreach ([
+            ['availability' => 'unknown', 'min_price' => 0, 'max_price' => 0, 'featured' => '0'],
+            ['availability' => 'out_of_stock', 'min_price' => 100, 'max_price' => 100, 'featured' => '0'],
+            ['availability' => 'in_stock', 'min_price' => 200, 'max_price' => 200, 'featured' => '1'],
+        ] as $index => $filters) {
+            $this->getJson('/api/v1/admin/data?section=products&'.http_build_query(['search' => 'Filter edge', ...$filters]))
+                ->assertOk()->assertJsonPath('page.total', 1)->assertJsonPath('products.0.id', $products[$index]->id);
+        }
+        $this->getJson('/api/v1/admin/data?section=products&min_price=200&max_price=100')->assertUnprocessable()->assertJsonValidationErrors('max_price');
+    }
 }

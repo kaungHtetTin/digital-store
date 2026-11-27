@@ -40,7 +40,7 @@ class Pricing
         $result = ['fx_rate' => null, 'estimated_cost_mmk' => null, 'retail_mmk' => $retail,
             'profit_mmk' => null, 'margin_percent' => null, 'markup_percent' => null,
             'minimum_margin_percent' => $minimum === null ? null : (int) $minimum, 'status' => 'unavailable'];
-        if (! in_array($product->native_currency, ['VND', 'USD'], true)) {
+        if (! in_array($product->native_currency, ['VND', 'USD', 'USDT'], true)) {
             return $result;
         }
         try {

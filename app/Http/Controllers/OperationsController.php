@@ -59,7 +59,7 @@ class OperationsController extends Controller
 
             return $records->page('funding', $records->filters($r), $r->user());
         }
-        $d = $r->validate(['supplier_id' => 'sometimes|integer|exists:suppliers,id', 'reference' => 'required|string|max:100', 'currency' => 'required|in:USD,VND', 'native_amount' => 'required|numeric|gt:0', 'mmk_amount' => 'required|integer|min:1|max:100000000000', 'notes' => 'required|string|max:2000']);
+        $d = $r->validate(['supplier_id' => 'sometimes|integer|exists:suppliers,id', 'reference' => 'required|string|max:100', 'currency' => 'required|in:USD,VND,USDT', 'native_amount' => 'required|numeric|gt:0', 'mmk_amount' => 'required|integer|min:1|max:100000000000', 'notes' => 'required|string|max:2000']);
 
         $d['supplier_id'] ??= app(Provider::class)->supplier()->id;
 

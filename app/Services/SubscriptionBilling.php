@@ -44,7 +44,7 @@ class SubscriptionBilling
         return DB::transaction(function () use ($customer, $product, $inputs, $authorized, $key): Subscription {
             if ($old = Order::where('user_id', $customer->id)->where('client_key', $key)->first()) {
                 $cycle = DB::table('subscription_cycles')->where('order_id', $old->id)->first();
-                abort_unless($cycle && $old->product_id === $product->id && $old->total === $authorized && $old->request_payload['body'] === ['product_id' => $product->provider_id, ...$inputs], 409, 'This request key belongs to a different subscription purchase.');
+                abort_unless($cycle && $old->product_id === $product->id && $old->total === $authorized && ($old->request_payload['inputs'] ?? array_diff_key($old->request_payload['body'], ['product_id' => true])) === $inputs, 409, 'This request key belongs to a different subscription purchase.');
 
                 return Subscription::findOrFail($cycle->subscription_id);
             }

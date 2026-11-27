@@ -17,7 +17,7 @@ class PrivateImages
 
     private const int MAX_DIMENSION = 12000;
 
-    public static function store(UploadedFile $file, string $folder): string
+    public static function store(UploadedFile $file, string $folder, ?int $maxDimension = null): string
     {
         if (! $file->isValid() || $file->getSize() > self::MAX_BYTES) {
             throw ValidationException::withMessages(['image' => 'Use a JPEG, PNG or WebP image up to 5 MB.']);
@@ -43,6 +43,15 @@ class PrivateImages
         }
         // Re-encode to a safe image and discard original metadata and file contents.
         try {
+            if ($maxDimension !== null && max(imagesx($image), imagesy($image)) > $maxDimension) {
+                $ratio = $maxDimension / max(imagesx($image), imagesy($image));
+                $resized = imagescale($image, max(1, (int) round(imagesx($image) * $ratio)), max(1, (int) round(imagesy($image) * $ratio)), IMG_BICUBIC_FIXED);
+                if (! $resized) {
+                    throw new RuntimeException('The image could not be resized.');
+                }
+                imagedestroy($image);
+                $image = $resized;
+            }
             ob_start();
             try {
                 $encoded = imagewebp($image, null, 90);

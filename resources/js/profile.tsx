@@ -1,9 +1,12 @@
 import {translate} from './i18n';
-import React,{useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
+import {Camera} from 'lucide-react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {FormValidation,Action,api,csrfToken,date,Field,Row,Tr,useApp} from './lib';
 import {PageHeading} from './customer';
 import {AccountClosureSettings} from './account-privacy';
+import {UserAvatar} from './user-avatar';
+import {LanguageToggle} from './language-toggle';
 
 const emailCategories:Record<string,string>={orders:'Purchase and delivery updates',wallet:'Top-up and wallet updates',subscriptions:'Subscription and renewal updates',chat:'Unread support replies'};
 
@@ -14,13 +17,20 @@ export function Profile(){
  const [email,setEmail]=useState(''),[emailPassword,setEmailPassword]=useState(''),[requested,setRequested]=useState(false);
  const [preferences,setPreferences]=useState<Row>(()=>Object.fromEntries(Object.keys(emailCategories).map(key=>[key,boot.user.notification_preferences?.[key]??true])));
  const [sessions,setSessions]=useState<Row[]|null>(null);
+ const [photo,setPhoto]=useState<File|null>(null),[photoPreview,setPhotoPreview]=useState<string|null>(null),[removePhoto,setRemovePhoto]=useState(false),[photoError,setPhotoError]=useState(''),[savingProfile,setSavingProfile]=useState(false);
+ const photoInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(!photo){setPhotoPreview(null);return}const url=URL.createObjectURL(photo);setPhotoPreview(url);return()=>URL.revokeObjectURL(url)},[photo]);
+ const clearPhotoDraft=()=>{setPhoto(null);setRemovePhoto(false);setPhotoError('');if(photoInput.current)photoInput.current.value=''};
+ const selectPhoto=(file:File|null)=>{if(!file)return;if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){clearPhotoDraft();setPhotoError('Choose a JPEG, PNG or WebP image up to 5 MB.');return}setPhotoError('');setRemovePhoto(false);setPhoto(file)};
+ const saveProfile=async()=>{if(savingProfile)return;setSavingProfile(true);try{if(photo||removePhoto){const body=new FormData();body.append('_method','PATCH');body.append('name',name);body.append('phone',phone);body.append('locale',locale);if(photo)body.append('image',photo);if(removePhoto)body.append('remove_image','1');await api('me','POST',body)}else{await api('me','PATCH',{name,phone,locale})}clearPhotoDraft();await refresh();notify(translate('Profile saved.',locale))}finally{setSavingProfile(false)}};
  return <><PageHeading title="Your account, your way" description="Manage your profile, preferences and security."/><div className="profile-grid">
   <FormValidation><section className="panel form-panel"><h2><Tr>Personal details</Tr></h2>
-   <Field name="name" label="Full name"><input value={name} onChange={e=>setName(e.target.value)} autoComplete="name"/></Field>
+   <div className="profile-picture-field"><Field name="image" label="Profile picture" error={photoError||undefined}><input ref={photoInput} className="sr-only" tabIndex={-1} type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('Choose profile picture')} disabled={savingProfile} onChange={e=>selectPhoto(e.target.files?.[0]??null)}/></Field><div className="profile-picture-input"><button type="button" className="profile-picture-button" aria-label={t('Change profile picture')} disabled={savingProfile} onClick={()=>photoInput.current?.click()}><UserAvatar user={{...boot.user,avatar_url:photoPreview??(removePhoto?null:boot.user.avatar_url)}} className="profile-avatar"/><span className="profile-picture-camera"><Camera size={14}/></span></button><div className="profile-picture-actions"><div className="card-actions"><button type="button" className="text-button" disabled={savingProfile} onClick={()=>photoInput.current?.click()}><Tr>Change photo</Tr></button>{(photo||(!removePhoto&&boot.user.profile_image_url))&&<button type="button" className="text-button danger-text" disabled={savingProfile} onClick={()=>{clearPhotoDraft();setRemovePhoto(!!boot.user.profile_image_url)}}><Tr>Remove photo</Tr></button>}{(photo||removePhoto||photoError)&&<button type="button" className="text-button" disabled={savingProfile} onClick={clearPhotoDraft}><Tr>Cancel photo change</Tr></button>}</div><small><Tr>JPEG, PNG or WebP. Up to 5 MB.</Tr></small>{(photo||removePhoto)&&<small role="status"><Tr>Save changes to update your photo.</Tr></small>}</div></div></div>
+   <Field name="name" label="Full name"><input disabled={savingProfile} value={name} onChange={e=>setName(e.target.value)} autoComplete="name"/></Field>
    <Field name="current_email" label="Email address"><input value={boot.user.email} disabled type="email"/></Field>
-   <Field name="phone" label="Phone number"><input value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></Field>
-   <Field name="locale" label="Preferred language"><select value={locale} onChange={e=>setLocale(e.target.value)}><option value="en">English</option><option value="my">မြန်မာ</option></select></Field>
-   <Action onClick={async()=>{await api('me','PATCH',{name,phone,locale});await refresh();notify(translate('Profile saved.',locale))}}><Tr>Save changes</Tr></Action>
+   <Field name="phone" label="Phone number"><input disabled={savingProfile} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></Field>
+   <Field name="locale" label="Preferred language"><LanguageToggle label={t('Preferred language')} disabled={savingProfile} locale={locale} onChange={setLocale}/></Field>
+   <Action disabled={savingProfile||!!photoError} onClick={saveProfile}><Tr>Save changes</Tr></Action>
    <hr/><h3><Tr>Change email address</Tr></h3><p><Tr>Your current address stays active until you confirm the new address. Confirmation links expire after 30 minutes.</Tr></p>
    <Field name="email" label="New email address"><input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></Field>
    <Field name="password" label="Password to authorize email change"><input type="password" value={emailPassword} onChange={e=>setEmailPassword(e.target.value)} autoComplete="current-password"/></Field>

@@ -36,6 +36,9 @@ class SupplierCatalog
                 if (! $product) {
                     $product = new Product;
                     $product->fill(['slug' => (Str::slug($offer->name) ?: 'product').'-'.Str::lower(Str::random(10)), 'name' => $offer->name, 'brand' => explode(' ', $offer->name)[0], 'description' => $offer->description, 'category' => 'Digital services']);
+                    if (in_array($supplier->driver, ['batman', 'bearai'], true)) {
+                        $product->duration = 'See product description';
+                    }
                 }
                 $products->push($product);
             }

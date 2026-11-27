@@ -10,6 +10,7 @@ use App\Http\Controllers\CostValuationController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\MailTestController;
 use App\Http\Controllers\OperationsController;
+use App\Http\Controllers\ProfileImageController;
 use App\Http\Controllers\PurchaseAttemptController;
 use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\ReportingController;
@@ -52,7 +53,10 @@ Route::prefix('api/v1')->middleware(['private-api', 'account-open'])->group(func
         Route::patch('me/notifications', [AuthController::class, 'preferences']);
         Route::get('realtime', RealtimeController::class);
         Route::post('auth/logout', [AuthController::class, 'logout']);
-        Route::patch('me', [AuthController::class, 'profile']);
+        Route::patch('me', [AuthController::class, 'profile'])->middleware('throttle:10,1,profile-image:');
+        Route::get('me/profile-image', [ProfileImageController::class, 'show'])->name('profile-image.show');
+        Route::post('me/profile-image', [ProfileImageController::class, 'store'])->middleware('throttle:10,1,profile-image:');
+        Route::delete('me/profile-image', [ProfileImageController::class, 'destroy'])->middleware('throttle:10,1,profile-image:');
         Route::post('me/password', [AuthController::class, 'password'])->middleware('throttle:5,1,account-security:');
         Route::get('me/sessions', fn (Request $r) => DB::table('sessions')->where('user_id', $r->user()->id)->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->timestamp)->orderByDesc('last_activity')->limit(100)->get(['id', 'user_agent', 'last_activity'])->map(fn ($session) => ['current' => $session->id === $r->session()->getId(), 'user_agent' => $session->user_agent, 'last_activity' => $session->last_activity]));
         Route::delete('me/sessions', function (Request $r) {

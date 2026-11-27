@@ -28,7 +28,7 @@ class CostValuationController extends Controller
     public function store(Request $request, Order $order, OrderCosts $costs): array
     {
         ShopController::permit($request, ['super_admin', 'admin', 'finance']);
-        $data = $request->validate(['client_key' => 'required|uuid', 'expected_revision' => 'required|integer|min:0', 'reviewed_amount_mmk' => 'required|integer|min:0|max:100000000000', 'native_amount' => 'required|numeric|gte:0', 'currency' => 'required|in:VND,USD', 'fx_rate' => 'required|numeric|gt:0', 'status' => 'required|in:estimated,confirmed', 'evidence_reference' => 'required|string|max:250', 'reason' => 'required|string|max:1000']);
+        $data = $request->validate(['client_key' => 'required|uuid', 'expected_revision' => 'required|integer|min:0', 'reviewed_amount_mmk' => 'required|integer|min:0|max:100000000000', 'native_amount' => 'required|numeric|gte:0', 'currency' => 'required|in:VND,USD,USDT', 'fx_rate' => 'required|numeric|gt:0', 'status' => 'required|in:estimated,confirmed', 'evidence_reference' => 'required|string|max:250', 'reason' => 'required|string|max:1000']);
         $record = $costs->record($order, $request->user(), $data);
 
         return ['valuation' => $record, 'order' => $order->fresh()->makeVisible(OrderCosts::FIELDS)];

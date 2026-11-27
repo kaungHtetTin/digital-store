@@ -41,7 +41,7 @@ class SupplierController extends Controller
             'name' => 'required|string|max:100', 'code' => ['required', 'string', 'max:50', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('suppliers', 'code')->ignore($supplier?->id)],
             'driver' => ['required', Rule::in(['pending', ...array_keys(config('shop.supplier_drivers', []))])],
             'base_url' => 'nullable|url:https|max:255', 'enabled' => 'required|boolean', 'api_key' => 'nullable|string|max:2000',
-            'supplier_min_balance_VND' => 'sometimes|nullable|numeric|min:0', 'supplier_min_balance_USD' => 'sometimes|nullable|numeric|min:0',
+            'supplier_min_balance_VND' => 'sometimes|nullable|numeric|min:0', 'supplier_min_balance_USD' => 'sometimes|nullable|numeric|min:0', 'supplier_min_balance_USDT' => 'sometimes|nullable|numeric|min:0',
         ]);
         if ($supplier?->code === 'canboso') {
             abort_unless($data['code'] === 'canboso' && $data['driver'] === 'canboso' && empty($data['base_url']), 422, 'The original Canboso connection and endpoint cannot be replaced. Add a separate provider instead.');
@@ -63,7 +63,7 @@ class SupplierController extends Controller
             $supplier ??= new Supplier;
             $key = $data['api_key'] ?? null;
             unset($data['api_key']);
-            $thresholds = array_intersect_key($data, array_flip(['supplier_min_balance_VND', 'supplier_min_balance_USD']));
+            $thresholds = array_intersect_key($data, array_flip(['supplier_min_balance_VND', 'supplier_min_balance_USD', 'supplier_min_balance_USDT']));
             $data = array_diff_key($data, $thresholds);
             $supplier->fill($data);
             if (is_string($key) && trim($key) !== '') {

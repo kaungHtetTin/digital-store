@@ -139,6 +139,11 @@ class PurchaseOrder implements ShouldQueue
 
                 return;
             } catch (\Throwable) {
+                if ($provider->supplier()->driver === 'bearai' && $order->fresh()->attempts > 0) {
+                    $this->scheduleBearAiLookup($order, $attempts, $run);
+
+                    return;
+                }
                 if ($this->review($order, 'Provider outcome is uncertain. Funds remain reserved pending reconciliation.')) {
                     $attempts->record($order, $run, 'uncertain', reason: 'connection_or_dispatch_error');
                 }
@@ -154,6 +159,23 @@ class PurchaseOrder implements ShouldQueue
             }
             if ($attempts->accepted($order, $result)) {
                 $apply($result);
+            } elseif ($provider->supplier()->driver === 'bearai' && ($result['_valid_json'] ?? false) === true && ($result['_confirmed_no_charge'] ?? false) === true && in_array($result['_http'] ?? null, [200, 400, 401, 402, 403, 404, 409, 422], true)) {
+                DB::transaction(function () use ($order, $commerce, $attempts, $run): void {
+                    $commerce->fail($order, 'BearAI rejected this purchase before charging.');
+                    $attempts->record($order, $run, 'rejected', reason: 'bearai_precharge_rejection');
+                });
+            } elseif ($provider->supplier()->driver === 'bearai') {
+                if (($result['_bearai_terminal_failed'] ?? false) === true) {
+                    $this->review($order, 'BearAI recorded a failed order. Verify the supplier charge before releasing or refunding funds.');
+                    $attempts->record($order, $run, 'uncertain', reason: 'bearai_terminal_failure');
+                } else {
+                    $this->scheduleBearAiLookup($order, $attempts, $run);
+                }
+            } elseif ($provider->supplier()->driver === 'batman' && ($result['_http'] ?? null) === 200 && ($result['_valid_json'] ?? false) === true && ($result['_confirmed_no_charge'] ?? false) === true) {
+                DB::transaction(function () use ($order, $commerce, $attempts, $run): void {
+                    $commerce->fail($order, 'Supplier confirmed that the original purchase was not charged.');
+                    $attempts->record($order, $run, 'rejected', reason: 'confirmed_no_charge');
+                });
             } elseif (! $priorAttempt && ($result['_valid_json'] ?? false) && ($result['success'] ?? null) === false && empty($result['order']['orderCode']) && ! isset($result['payment']['amount']) && in_array($result['_http'] ?? 0, [400, 401, 404])) {
                 DB::transaction(function () use ($order, $commerce, $attempts, $run): void {
                     $commerce->fail($order, 'Supplier rejected this purchase before acceptance.');
@@ -174,5 +196,25 @@ class PurchaseOrder implements ShouldQueue
         $order->refresh();
 
         return $changed > 0;
+    }
+
+    private function scheduleBearAiLookup(Order $order, PurchaseAttempts $attempts, string $run): void
+    {
+        DB::transaction(function () use ($order, $attempts, $run): void {
+            $order->refresh();
+            if ($order->payment_status !== 'reserved') {
+                return;
+            }
+            if ($order->attempts >= 30) {
+                $this->review($order, 'BearAI lookup is still unresolved. Funds remain reserved; reconcile the original external order ID.');
+                $attempts->record($order, $run, 'uncertain', reason: 'bearai_lookup_limit');
+
+                return;
+            }
+            $delay = min(300, 10 * (2 ** min(5, max(0, $order->attempts - 1))));
+            $order->update(['status' => 'processing', 'error' => null]);
+            $attempts->record($order, $run, 'deferred', retry: $delay, reason: 'bearai_original_order_lookup');
+            self::dispatch($order->id, $order->attempts)->onConnection('database')->delay(now()->addSeconds($delay));
+        });
     }
 }

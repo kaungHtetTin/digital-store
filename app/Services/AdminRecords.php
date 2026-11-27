@@ -25,6 +25,16 @@ class AdminRecords
             'supplier_id' => 'nullable|integer|exists:suppliers,id', 'page' => 'nullable|integer|min:1', 'per_page' => 'nullable|integer|min:1|max:100',
             'customer_id' => 'nullable|integer|exists:users,id', 'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
         ];
+        if ($section === 'products') {
+            $rules += [
+                'category' => 'nullable|string|max:100', 'brand' => 'nullable|string|max:150',
+                'currency' => 'nullable|in:VND,USD,USDT', 'featured' => 'nullable|boolean',
+                'availability' => 'nullable|in:in_stock,out_of_stock,unknown',
+                'min_price' => 'nullable|integer|min:0|max:10000000',
+                'max_price' => ['nullable', 'integer', 'min:0', 'max:10000000', ...($request->filled('min_price') ? ['gte:min_price'] : [])],
+            ];
+            $rules['status'] = 'nullable|in:published,draft';
+        }
         if (in_array($section, ['topups', 'orders', 'ledger', 'subscriptions'], true)) {
             $rules['customer_email'] = 'nullable|string|email|max:254';
         }
@@ -81,6 +91,25 @@ class AdminRecords
         }
         if (! empty($filters['supplier_id']) && in_array($section, ['products', 'orders', 'funding'], true)) {
             $query->where('supplier_id', $filters['supplier_id']);
+        }
+        if ($section === 'products') {
+            foreach (['category' => 'category', 'brand' => 'brand', 'currency' => 'native_currency', 'featured' => 'featured'] as $field => $column) {
+                if (isset($filters[$field]) && $filters[$field] !== '') {
+                    $query->where($column, $filters[$field]);
+                }
+            }
+            foreach (['min_price' => '>=', 'max_price' => '<='] as $field => $operator) {
+                if (isset($filters[$field]) && $filters[$field] !== '') {
+                    $query->where('price', $operator, $filters[$field]);
+                }
+            }
+            if (! empty($filters['availability'])) {
+                if ($filters['availability'] === 'unknown') {
+                    $query->whereNull('stock');
+                } else {
+                    $query->where('stock', $filters['availability'] === 'in_stock' ? '>' : '<=', 0);
+                }
+            }
         }
         $search = trim($filters['search'] ?? '');
         if ($search !== '') {

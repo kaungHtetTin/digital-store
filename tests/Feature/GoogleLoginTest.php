@@ -28,12 +28,46 @@ class GoogleLoginTest extends TestCase
         return ['staff' => $staff, 'link' => $link !== null, 'identity' => $link?->id, 'at' => now()->timestamp, 'destination' => $destination, 'locale' => 'en'];
     }
 
-    private function google(string $email = 'new@example.com', string $id = 'google-123', bool $verified = true): void
+    private function google(string $email = 'new@example.com', string $id = 'google-123', bool $verified = true, ?string $avatar = null): void
     {
-        $user = (new GoogleUser)->setRaw(['sub' => $id, 'email_verified' => $verified])->map(['id' => $id, 'email' => $email, 'name' => 'Google Customer']);
+        $user = (new GoogleUser)->setRaw(['sub' => $id, 'email_verified' => $verified])->map(['id' => $id, 'email' => $email, 'name' => 'Google Customer', 'avatar' => $avatar]);
         $provider = Mockery::mock(GoogleProvider::class);
         $provider->shouldReceive('user')->once()->andReturn($user);
         Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+    }
+
+    public function test_google_registration_saves_the_profile_photo_without_exposing_the_stored_field(): void
+    {
+        $avatar = 'https://lh3.googleusercontent.com/a/new-google-photo';
+        $this->google(avatar: $avatar);
+        $this->withSession(['google_auth' => $this->context()])->get(route('auth.google.callback'))->assertRedirect('/');
+        $this->assertSame($avatar, User::where('google_id', 'google-123')->sole()->google_avatar_url);
+        $this->getJson('/api/v1/bootstrap')->assertOk()->assertJsonPath('user.avatar_url', $avatar)->assertJsonMissingPath('user.google_avatar_url');
+    }
+
+    public function test_google_login_refreshes_the_google_photo_while_preserving_a_custom_upload(): void
+    {
+        $user = User::factory()->create(['google_id' => 'google-123', 'google_avatar_url' => 'https://lh3.googleusercontent.com/a/old-photo', 'profile_image_path' => 'profile-images/12345678-1234-1234-1234-123456789abc.webp']);
+        $customUrl = $user->profile_image_url;
+        $avatar = 'https://lh3.googleusercontent.com/a/updated-photo';
+        $this->google(avatar: $avatar);
+        $this->withSession(['google_auth' => $this->context()])->get(route('auth.google.callback'))->assertRedirect('/');
+        $this->assertSame($avatar, $user->fresh()->google_avatar_url);
+        $this->assertSame($customUrl, $user->fresh()->avatar_url);
+    }
+
+    public function test_google_account_linking_imports_the_photo_and_ignores_untrusted_photo_urls(): void
+    {
+        $user = User::factory()->create(['email' => 'new@example.com']);
+        $this->actingAs($user);
+        $avatar = 'https://lh3.googleusercontent.com/a/linked-photo';
+        $this->google(avatar: $avatar);
+        $this->withSession(['google_auth' => $this->context(link: $user)])->get(route('auth.google.callback'))->assertRedirect('/account?google_connected=1');
+        $this->assertSame($avatar, $user->fresh()->avatar_url);
+        $this->google(avatar: 'https://untrusted.example/photo.png');
+        $this->withSession(['google_auth' => $this->context(link: $user)])->get(route('auth.google.callback'))->assertRedirect('/account?google_connected=1');
+        $this->assertNull($user->fresh()->avatar_url);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_redirect_uses_google_state_and_remembers_the_customer_destination(): void
