@@ -29,6 +29,7 @@ try{
  await page.goto(base+'/admin/products?page=3&search=code&currency=USDT');
  const table=page.getByRole('region',{name:'Products',exact:true}),first=table.getByRole('row').filter({hasText:'First code'}),other=table.getByRole('row').filter({hasText:'Another code'}),toggle=first.getByRole('switch');
  await expect(toggle).toHaveAttribute('aria-checked','false');
+ await expect(table.locator('thead th').first()).toHaveText('Publish');
  await expect(table.locator('thead th').last()).toHaveText('Estimated margin');
  assert((await table.locator('thead th').last().boundingBox()).width>=290);
  const otherNode=await other.elementHandle();
