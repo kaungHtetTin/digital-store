@@ -46,8 +46,7 @@ class Commerce
 
     public function quote(User $user, Product $product, array $data): array
     {
-        $product->refresh();
-        $this->available($product);
+        $this->prepareCheckout($product);
         $inputs = $this->inputs($product, $data);
         $snapshot = $this->procurementSnapshot($product);
 
@@ -102,7 +101,19 @@ class Commerce
         return $valid;
     }
 
-    public function available(Product $p): void
+    public function prepareCheckout(Product $product): void
+    {
+        $product->refresh();
+        $this->available($product, requireFresh: false);
+        $contract = [$product->provider_id, $product->type, $this->canonicalContract($product->requirements ?? [])];
+        app(CatalogSync::class)->refreshForCheckout($product);
+        $this->available($product);
+        if ($contract !== [$product->provider_id, $product->type, $this->canonicalContract($product->requirements ?? [])]) {
+            throw ValidationException::withMessages(['product' => 'Product details changed. Review the updated product before continuing.']);
+        }
+    }
+
+    public function available(Product $p, bool $requireFresh = true): void
     {
         FinancialMaintenance::assertOpen();
         $provider = app(Provider::class)->forProduct($p);
@@ -116,8 +127,8 @@ class Commerce
         if (! $p->published || $p->price <= 0 || ! in_array($p->type, ['account', 'slot', 'upgrade_account', 'digital_item']) || $p->stock === 0) {
             throw ValidationException::withMessages(['product' => 'This product is currently unavailable.']);
         }
-        if (! Settings::demo() && (! $p->synced_at || $p->synced_at->lt(now()->subMinutes(15)))) {
-            throw ValidationException::withMessages(['product' => 'Product information is stale. Please try again after synchronization.']);
+        if ($requireFresh && ! Settings::demo() && (! $p->synced_at || $p->synced_at->lt(now()->subMinutes(15)))) {
+            throw ValidationException::withMessages(['product' => 'Product details changed. Review the updated product before continuing.']);
         }
         if (! Settings::demo() && ! Settings::get('fx_'.$p->native_currency)) {
             throw ValidationException::withMessages(['product' => 'Currency pricing is not configured.']);

@@ -4,6 +4,23 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Resume order rejection':'အော်ဒါငြင်းပယ်မှုကို ဆက်လုပ်ရန်',
+ 'Reject unaccepted order':'ပေးသွင်းသူ မလက်ခံရသေးသော အော်ဒါကို ငြင်းပယ်ရန်',
+ 'Return reserved funds to the customer and stop this order from being purchased.':'ချန်ထားသောငွေကို ဝယ်သူထံ ပြန်ပေးပြီး ဤအော်ဒါကို ဝယ်ယူခြင်းမှ ရပ်တန့်ပါ။',
+ 'Amount to return':'ပြန်ပေးမည့်ငွေ',
+ 'This releases a reservation. It does not add a second credit or refund the supplier wallet.':'ဤလုပ်ဆောင်ချက်သည် ချန်ထားငွေကို ပြန်လွှတ်ပေးခြင်းဖြစ်သည်။ ငွေထပ်မပေါင်းပေးသလို ပေးသွင်းသူပိုက်ဆံအိတ်မှလည်း ငွေပြန်မယူပါ။',
+ 'This order was dispatched. Obtain definitive supplier confirmation that it was not accepted or charged. A timeout or missing order alone is not confirmation.':'ဤအော်ဒါကို ပေးသွင်းသူထံ ပို့ထားပြီးပါပြီ။ လက်မခံထားကြောင်းနှင့် ငွေမဖြတ်ထားကြောင်း ပေးသွင်းသူထံမှ အတည်ပြုချက်ရယူပါ။ Timeout ဖြစ်ခြင်း သို့မဟုတ် အော်ဒါမတွေ့ခြင်းတစ်ခုတည်းဖြင့် အတည်မပြုနိုင်ပါ။',
+ 'Rejection reason':'ငြင်းပယ်ရသည့် အကြောင်းရင်း',
+ 'Supplier non-acceptance evidence':'ပေးသွင်းသူ လက်မခံကြောင်း အထောက်အထား',
+ 'Your administrator password':'သင့်စီမံခန့်ခွဲသူ စကားဝှက်',
+ 'Use your Monelix sign-in password.':'သင့် Monelix အကောင့်ဝင်ရောက်သည့် စကားဝှက်ကို သုံးပါ။',
+ 'I confirm the supplier has not accepted or charged this order.':'ဤအော်ဒါကို ပေးသွင်းသူက လက်မခံထားကြောင်းနှင့် ငွေမဖြတ်ထားကြောင်း အတည်ပြုပါသည်။',
+ 'This rejection needs confirmation. Retry the original request unchanged, or review the order and wallet history.':'ဤငြင်းပယ်မှု ရလဒ်ကို အတည်ပြုရန် လိုပါသည်။ မူရင်းတောင်းဆိုချက်ကို မပြောင်းဘဲ ပြန်ကြိုးစားပါ သို့မဟုတ် အော်ဒါနှင့် ငွေမှတ်တမ်းကို စစ်ဆေးပါ။',
+ 'Reject order & return funds':'အော်ဒါငြင်းပယ်ပြီး ငွေပြန်ပေးရန်',
+ 'Order rejected. Reserved funds returned to the customer wallet.':'အော်ဒါကို ငြင်းပယ်ပြီးပါပြီ။ ချန်ထားငွေကို ဝယ်သူပိုက်ဆံအိတ်သို့ ပြန်လွှတ်ပေးပြီးပါပြီ။',
+ 'The rejection was not confirmed. Retry the same request or review the order.':'ငြင်းပယ်မှု ရလဒ်ကို အတည်မပြုနိုင်ပါ။ မူရင်းတောင်းဆိုချက်ကို ပြန်ကြိုးစားပါ သို့မဟုတ် အော်ဒါကို စစ်ဆေးပါ။',
+ 'Product availability could not be refreshed. Please try again shortly.':'ထုတ်ကုန်ရရှိနိုင်မှုကို လတ်တလော ပြန်စစ်၍ မရပါ။ ခဏနေပြီး ထပ်မံကြိုးစားပါ။',
+ 'Product details changed. Review the updated product before continuing.':'ထုတ်ကုန်အချက်အလက်များ ပြောင်းလဲသွားပါပြီ။ ဆက်မလုပ်မီ အသစ်ပြထားသော အချက်အလက်များကို ပြန်စစ်ပါ။',
  'Publish {name}':'{name} ကို ထုတ်ဝေရန်',
  'Product published.':'ထုတ်ကုန်ကို ထုတ်ဝေပြီးပါပြီ။',
  'Product unpublished.':'ထုတ်ကုန် ထုတ်ဝေမှုကို ရပ်ဆိုင်းပြီးပါပြီ။',

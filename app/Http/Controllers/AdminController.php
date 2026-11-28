@@ -25,6 +25,7 @@ use App\Services\Provider;
 use App\Services\Settings;
 use App\Services\SubscriptionBilling;
 use App\Services\SupplierExposure;
+use App\Services\SupplierRecovery;
 use App\Services\SupplierWalletMonitor;
 use App\Services\Wallet;
 use Illuminate\Http\JsonResponse;
@@ -269,7 +270,13 @@ class AdminController extends Controller
     public function orderAction(Request $r, Order $order, Commerce $commerce, Provider $provider, Wallet $wallet)
     {
         ShopController::permit($r, ['super_admin', 'admin', 'finance']);
-        $d = $r->validate(['action' => 'required|in:retry,reconcile,refund', 'amount' => 'required_if:action,refund|integer|min:1', 'reason' => 'required|string|max:1000', 'client_key' => 'required|uuid']);
+        $d = $r->validate(['action' => 'required|in:retry,reconcile,refund,reject', 'amount' => 'required_if:action,refund|integer|min:1', 'reason' => 'required|string|max:1000', 'client_key' => 'required|uuid']);
+        if ($d['action'] === 'reject') {
+            $proof = $r->validate(['password' => 'required|string', 'evidence_reference' => 'nullable|string|max:250', 'confirm_terminal' => 'required|accepted']);
+            app(SupplierRecovery::class)->record($order, $r->user(), ['kind' => 'reject', 'reason' => $d['reason'], 'client_key' => $d['client_key'], ...$proof], $r->session()->getId());
+
+            return $order->fresh();
+        }
         if ($d['action'] === 'retry') {
             abort_unless($order->payment_status === 'reserved', 422, 'Only uncertain reserved purchases can replay the original request.');
             PurchaseOrder::dispatch($order->id);

@@ -233,6 +233,9 @@ class ShopController extends Controller
         self::money($r);
         $data = $r->validate(['product_id' => 'required|integer', 'consent' => 'accepted', 'client_key' => 'required|uuid', 'authorized_amount' => 'required|integer|min:1|max:10000000']);
         $product = Product::findOrFail($data['product_id']);
+        if (! Order::where('user_id', $r->user()->id)->where('client_key', $data['client_key'])->exists()) {
+            $commerce->prepareCheckout($product);
+        }
         $inputs = $commerce->inputs($product, [...$r->all(), 'quantity' => 1]);
 
         return app(SubscriptionBilling::class)->begin($r->user(), $product, $inputs, (int) $data['authorized_amount'], $data['client_key']);
@@ -254,6 +257,9 @@ class ShopController extends Controller
         self::money($r);
         abort_unless($subscription->user_id === $r->user()->id, 403);
         $data = $r->validate(['authorized_amount' => 'required|integer|min:1|max:10000000', 'consent' => 'accepted', 'client_key' => 'required|uuid']);
+        if (! Order::where('user_id', $r->user()->id)->where('client_key', $data['client_key'])->exists()) {
+            app(Commerce::class)->prepareCheckout($subscription->product);
+        }
 
         return app(SubscriptionBilling::class)->reactivate($subscription, (int) $data['authorized_amount'], $data['client_key']);
     }

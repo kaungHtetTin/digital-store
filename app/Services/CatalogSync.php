@@ -4,14 +4,38 @@ namespace App\Services;
 
 use App\Exceptions\CatalogSyncFailed;
 use App\Exceptions\ProviderRequestNotSent;
+use App\Models\Product;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CatalogSync
 {
+    public function refreshForCheckout(Product $product): void
+    {
+        if (Settings::demo() || ($product->synced_at && $product->synced_at->gte(now()->subMinutes(15)))) {
+            return;
+        }
+        $provider = app(Provider::class)->forProduct($product);
+        $cooldown = $provider->settingKey('catalog:checkout-refresh-cooldown');
+        $message = 'Product availability could not be refreshed. Please try again shortly.';
+        if (Cache::has($cooldown)) {
+            throw ValidationException::withMessages(['product' => $message]);
+        }
+        try {
+            $provider->sync();
+        } catch (CatalogSyncFailed $exception) {
+            if ($exception->reason !== 'busy') {
+                Cache::put($cooldown, true, 30);
+            }
+            throw ValidationException::withMessages(['product' => $message]);
+        }
+        $product->refresh();
+    }
+
     public function run(Provider $provider, bool $confirmEmpty = false): int
     {
         $lock = Cache::lock($provider->settingKey('provider:catalog-sync'), 120);

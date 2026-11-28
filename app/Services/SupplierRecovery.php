@@ -47,6 +47,10 @@ class SupplierRecovery
                 $ability = $data['kind'] === 'delivery' ? 'orders.delivery_recover' : 'orders.manage';
                 abort_unless(in_array($ability, Permissions::abilities($actor), true), 403);
                 abort_unless(AccountPassword::matches($data['password'], $actor->password), 422, 'Enter your current password to authorize supplier recovery.');
+                if ($data['kind'] === 'reject' && empty($data['evidence_reference'])) {
+                    abort_if($order->attempts > 0, 422, 'Supplier evidence is required for an order that was already dispatched.');
+                    $data['evidence_reference'] = 'local:not-dispatched:'.$order->reference;
+                }
                 $payload = array_diff_key($data, array_flip(['password', 'code', 'recovery_code', 'client_key']));
                 ksort($payload);
                 $hash = hash_hmac('sha256', json_encode($payload), config('app.key'));
@@ -61,7 +65,7 @@ class SupplierRecovery
                 $native = null;
                 $currency = null;
                 $details = [];
-                if ($kind !== 'uncharged') {
+                if (! in_array($kind, ['uncharged', 'reject'], true)) {
                     abort_unless($order->provider_code && strcasecmp($order->provider_code, $data['provider_code'] ?? '') === 0, 422, 'The supplier order code does not match this order.');
                     abort_unless(in_array($order->payment_status, ['captured', 'partially_refunded', 'refunded'], true), 422, 'Resolve supplier acceptance before recording this outcome.');
                 }
@@ -89,11 +93,18 @@ class SupplierRecovery
                     app(SubscriptionBilling::class)->failed($order, 'The supplier confirmed failure. Future billing is paused.');
                     $details = ['customer_refund_mmk' => $refund];
                     Settings::notify($order->user_id, 'supplier-failure:'.$data['client_key'], 'Purchase refunded after supplier failure', $order->reference.' could not be fulfilled. Remaining retail funds were returned to your wallet.', '/orders/'.$order->id);
-                } elseif ($kind === 'uncharged') {
+                } elseif (in_array($kind, ['uncharged', 'reject'], true)) {
                     abort_unless($order->payment_status === 'reserved' && ! $order->provider_code, 422, 'Only an unaccepted reservation can be released as uncharged.');
-                    abort_if($order->attempts > 0 && $order->last_attempt_at?->gt(now()->subMinutes(2)), 422, 'Wait for the original attempt to settle, then obtain a terminal supplier confirmation.');
-                    app(Commerce::class)->fail($order, 'The original request was confirmed uncharged. Its reservation was released.');
-                    $order->update(['fulfillment_status' => 'failed']);
+                    abort_if($order->attempts > 0 && (! $order->last_attempt_at || $order->last_attempt_at->gt(now()->subMinutes(2))), 422, 'Wait for the original attempt to settle, then obtain a terminal supplier confirmation.');
+                    abort_if(app(PurchaseAttempts::class)->savedAcceptance($order) !== null
+                        || DB::table('purchase_attempt_events')->where('order_id', $order->id)->where('phase', 'accepted')->exists(),
+                        422, 'Supplier acceptance evidence exists. Reconcile the purchase before returning funds.');
+                    $reason = $kind === 'reject'
+                        ? 'Order rejected by an administrator. Reserved funds were returned to your available wallet balance. Reason: '.$data['reason']
+                        : 'The original request was confirmed uncharged. Its reservation was released.';
+                    app(Commerce::class)->fail($order, $reason);
+                    $order->update(['fulfillment_status' => 'failed', ...($kind === 'reject' ? ['status' => 'rejected'] : [])]);
+                    $details = ['released_reservation_mmk' => $order->total];
                 } else {
                     abort_unless($kind === 'reimbursement', 422);
                     abort_if(DB::table('order_supplier_events')->where('kind', 'reimbursement')->where('external_reference', $data['external_reference'])->exists(), 409, 'This supplier credit reference has already been recorded.');

@@ -67,8 +67,6 @@ class PurchaseContractTest extends TestCase
             'unpriced' => ['price', 0],
             'unsupported type' => ['type', 'unsupported'],
             'empty stock' => ['stock', 0],
-            'stale catalog' => ['synced_at', 16],
-            'never synchronized' => ['synced_at', null],
             'missing conversion' => ['fx_VND', null],
             'archived category' => ['category_active', false],
             'sales paused' => ['sales_paused', true],

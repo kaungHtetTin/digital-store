@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {api,Row,Tr,useApp} from './lib';
 
-export const historyStatuses={orders:['queued','purchasing','processing','completed','failed','review_required'],topups:['pending','approved','rejected','canceled'],journals:['topup','purchase','reservation','release','refund','adjustment'],notifications:['read','unread']};
+export const historyStatuses={orders:['queued','purchasing','processing','completed','rejected','failed','review_required','refunded'],topups:['pending','approved','rejected','canceled'],journals:['topup','purchase','reservation','release','refund','adjustment'],notifications:['read','unread']};
 export type HistoryType=keyof typeof historyStatuses;
 
 export function useCustomerHistory(type:HistoryType,refreshToken:string,endpoint=type==='notifications'?'notifications':'account/history'){

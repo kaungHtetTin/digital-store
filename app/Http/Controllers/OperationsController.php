@@ -112,7 +112,7 @@ class OperationsController extends Controller
         }
         if (! empty($d['status'])) {
             $allowed = match ($table) {
-                'orders' => ['queued', 'purchasing', 'processing', 'completed', 'failed', 'review_required'],
+                'orders' => ['queued', 'purchasing', 'processing', 'completed', 'rejected', 'failed', 'review_required', 'refunded'],
                 'topups' => ['pending', 'approved', 'rejected', 'canceled'],
                 default => ['topup', 'purchase', 'reservation', 'release', 'refund', 'adjustment'],
             };
