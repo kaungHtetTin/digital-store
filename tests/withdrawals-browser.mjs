@@ -13,7 +13,7 @@ try{
  await mkdir('artifacts',{recursive:true});
  await page.route('**/api/v1/**',async route=>{
   const request=route.request(),url=new URL(request.url()),endpoint=url.pathname.slice('/api/v1/'.length),method=request.method(),user=admin?finance:customer;
-  if(endpoint==='bootstrap')return route.fulfill({json:{user,csrf:'synthetic',locale:'en',staff:admin,sections:admin?['withdrawals']:[],abilities:admin?['finance.read']:[],demo:true,google_enabled:false,google_connected:false,products:[],categories:[],payment_methods:[],store:{name:'Monelix',logo_url:null,financial_maintenance:false}}});
+  if(endpoint==='bootstrap')return route.fulfill({json:{user,csrf:'synthetic',locale:'en',staff:admin,sections:admin?['withdrawals']:[],abilities:admin?['finance.read']:[],demo:true,google_enabled:false,google_connected:false,products:[],categories:[],payment_methods:[],store:{name:'Monelix',logo_url:'/favicon-32.png',financial_maintenance:false}}});
   if(endpoint==='account')return route.fulfill({json:{user,orders:[],topups:[],transactions:[],subscriptions:[],notifications:[]}});
   if(endpoint==='account/history')return route.fulfill({json:{data:[],total:0,current_page:1,last_page:1,per_page:25}});
   if(['withdrawals','admin/withdrawals'].includes(endpoint)&&method==='GET'){
@@ -49,6 +49,34 @@ try{
   throw Error('Unexpected API request: '+method+' '+endpoint);
  });
  await page.goto(base+'/wallet');
+ const assertWalletActions=async()=>{
+  const buttons=page.locator('.wallet-actions button');
+  await expect(buttons).toHaveCount(2);
+  const first=await buttons.nth(0).boundingBox(),second=await buttons.nth(1).boundingBox();
+  assert(Math.abs(first.y-second.y)<1,'Wallet actions must share a row');
+  assert(first.x+first.width<=second.x+1,'Wallet actions must not overlap');
+ };
+ await assertWalletActions();
+ await expect(page.locator('.withdrawals-panel').getByRole('button',{name:'Request withdrawal',exact:true})).toHaveCount(0);
+ await expect(page.locator('.sidebar .wordmark img')).toHaveAttribute('src','/icon-192.png?v=monelix-frame-v2');
+ await page.setViewportSize({width:320,height:844});
+ await assertWalletActions();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ const customerDrawer=page.getByRole('dialog',{name:'Main navigation',exact:true});
+ await expect(customerDrawer.locator('.wordmark img')).toBeVisible();
+ await expect(customerDrawer.locator('.wordmark img')).toHaveAttribute('src','/icon-192.png?v=monelix-frame-v2');
+ await customerDrawer.screenshot({path:browserArtifact('customer-drawer-app-icon.png')});
+ await customerDrawer.getByRole('button',{name:'Close menu',exact:true}).click();
+ for(const [balance,reserved]of [[0,0],[100000,100000]]){
+  customer.balance=balance;customer.reserved=reserved;await page.reload();
+  await expect(page.getByRole('button',{name:'Top up wallet',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Request withdrawal',exact:true})).toHaveCount(0);
+ }
+ customer.balance=100000;customer.reserved=0;await page.reload();
+ await assertWalletActions();
+ await page.screenshot({path:browserArtifact('wallet-actions-mobile.png'),fullPage:true});
+ await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Request withdrawal',exact:true}).click();
  let dialog=page.getByRole('dialog',{name:'Request withdrawal',exact:true});
  await dialog.getByLabel('Withdrawal amount (MMK)',{exact:true}).fill('40000');
@@ -81,6 +109,15 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  admin=true;await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/admin/withdrawals');
  await expect(page.getByRole('heading',{name:'Withdrawals',exact:true})).toBeVisible();
+ await expect(page.locator('.sidebar .wordmark img')).toHaveAttribute('src','/icon-192.png?v=monelix-frame-v2');
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ const adminDrawer=page.getByRole('dialog',{name:'Main navigation',exact:true});
+ await expect(adminDrawer.locator('.wordmark img')).toBeVisible();
+ await expect(adminDrawer.locator('.wordmark img')).toHaveAttribute('src','/icon-192.png?v=monelix-frame-v2');
+ await adminDrawer.screenshot({path:browserArtifact('admin-drawer-app-icon.png')});
+ await adminDrawer.getByRole('button',{name:'Close menu',exact:true}).click();
+ await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Review withdrawal',exact:true}).click();
  dialog=page.getByRole('dialog',{name:'Review withdrawal',exact:true});
  await expect(dialog.getByLabel('Withdrawal action',{exact:true})).toHaveValue('processing');

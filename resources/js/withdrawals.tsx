@@ -7,7 +7,7 @@ import {ReportFilters} from './report-filters';
 import {TableScroll} from './table-scroll';
 import {useQueryResource} from './query-resource';
 
-export function Withdrawals({admin=false}:{admin?:boolean}){
+export function Withdrawals({admin=false,renderHeader}:{admin?:boolean,renderHeader?:(withdrawButton:React.ReactNode)=>React.ReactNode}){
  const {boot,account,refresh,notify,t}=useApp(),[applied,setApplied]=useState({search:'',status:'',from:'',to:''}),[number,setNumber]=useState(1);
  const endpoint=admin?'admin/withdrawals':'withdrawals',query=new URLSearchParams({...applied,page:String(number)}).toString();
  const {data,loading,error,reload,updateData}=useQueryResource(endpoint+'?'+query,true);
@@ -43,10 +43,12 @@ export function Withdrawals({admin=false}:{admin?:boolean}){
   }finally{setPosting(false)}
  };
  const openReview=(row:Row)=>{setRecord(row);if(!reviewIntent){setDecision(row.status==='pending'?'processing':'paid');setReason('');setReference('');setNoTransfer(false)}setPassword('')};
+ const withdrawButton=!admin&&boot.user.role==='customer'&&(available>0||!!requestIntent)&&<button className="button" disabled={!!boot.store.financial_maintenance&&!requestIntent} onClick={()=>setCreate(true)}><ArrowUpRight size={18}/><Tr>{requestIntent?'Resume withdrawal request':'Request withdrawal'}</Tr></button>;
  return <>
+ {!admin&&renderHeader?.(withdrawButton)}
  {admin?<PageHeading title="Withdrawals" description="Review wallet withdrawals and record completed manual transfers."/>:null}
  <section className="panel withdrawals-panel">
-  <div className="panel-heading"><div><h2><Tr>{admin?'Withdrawal requests':'Withdraw funds'}</Tr></h2><p className="muted"><Tr>Funds are reserved until paid, rejected or canceled. Transfers are handled manually.</Tr></p></div>{admin&&reviewIntent&&reviewTarget&&!record&&<button className="button" onClick={()=>openReview(reviewTarget)}><Tr>Resume withdrawal decision</Tr></button>}{!admin&&boot.user.role==='customer'&&<button className="button" disabled={!!boot.store.financial_maintenance&&!requestIntent} onClick={()=>setCreate(true)}><ArrowUpRight size={18}/><Tr>{requestIntent?'Resume withdrawal request':'Request withdrawal'}</Tr></button>}</div>
+  <div className="panel-heading"><div><h2><Tr>{admin?'Withdrawal requests':'Withdraw funds'}</Tr></h2><p className="muted"><Tr>Funds are reserved until paid, rejected or canceled. Transfers are handled manually.</Tr></p></div>{admin&&reviewIntent&&reviewTarget&&!record&&<button className="button" onClick={()=>openReview(reviewTarget)}><Tr>Resume withdrawal decision</Tr></button>}{!renderHeader&&withdrawButton}</div>
   <ReportFilters applied={applied} onApply={values=>{setNumber(1);setApplied({search:values.search??'',status:values.status??'',from:values.from??'',to:values.to??''})}} statuses={['pending','processing','paid','rejected','canceled']} busy={loading} searchPlaceholder={admin?'Customer name, email or withdrawal reference':'Withdrawal reference'}/>
   <div className="withdrawal-refresh"><Action className="button secondary small" onClick={reload}><RefreshCw size={16}/><Tr>Refresh</Tr></Action></div>
   {error?<div className="empty" role="alert">{error}<Action onClick={reload}><Tr>Try again</Tr></Action></div>:!data?<Loading/>:<>

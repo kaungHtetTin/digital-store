@@ -104,7 +104,7 @@ function Shell(){
   {mobile&&drawer&&<div className="nav-scrim" data-dialog-backdrop aria-hidden="true" onClick={()=>setDrawer(false)}/>}
   <aside ref={sidebar} id="primary-navigation" className={'sidebar '+(mobile&&drawer?'open':'')} hidden={mobile&&!drawer} role={mobile&&drawer?'dialog':undefined} aria-modal={mobile&&drawer?true:undefined} aria-label={t('Main navigation')} tabIndex={-1}>
    <div className="sidebar-mobile-heading"><strong><Tr>Menu</Tr></strong><button className="icon-button" aria-label={t('Close menu')} onClick={()=>setDrawer(false)}><X/></button></div>
-   <Link to={admin?'/admin':'/'} className="wordmark"><img src={boot.store.logo_url??'/icon.svg'} alt=""/><span className="brand-name" title={boot.store.name}>{boot.store.name}<span className="brand-dot"><Tr>.</Tr></span></span>{admin&&<small><Tr>ADMIN</Tr></small>}</Link>
+   <Link to={admin?'/admin':'/'} className="wordmark"><img src="/icon-192.png?v=monelix-frame-v2" alt=""/><span className="brand-name" title={boot.store.name}>{boot.store.name}<span className="brand-dot"><Tr>.</Tr></span></span>{admin&&<small><Tr>ADMIN</Tr></small>}</Link>
    <div className="workspace-label">{t(admin?'WORKSPACE':'YOUR DIGITAL SPACE')}</div>
    <GuestLanguage/>
    <nav>{(admin?adminNav.filter(([path])=>boot.sections.includes(path.split('/')[2]??'overview')):customerNav).map(([path,label,Icon])=><NavLink key={path} to={path} end={path==='/'||path==='/admin'}><Icon size={20}/><span>{t(label)}</span>{path==='/subscriptions'&&account.subscriptions.length>0&&<small>{account.subscriptions.length}</small>}{path==='/admin/chat'&&account.chat_unread>0&&<small>{account.chat_unread}</small>}</NavLink>)}</nav>
