@@ -13,9 +13,9 @@ class Permissions
         }
 
         return match ($user->role) {
-            'super_admin' => ['overview', 'topups', 'orders', 'products', 'categories', 'suppliers', 'subscriptions', 'funding', 'users', 'privacy', 'payments', 'ledger', 'reports', 'chat', 'settings', 'audit', 'notifications'],
-            'admin' => ['overview', 'topups', 'orders', 'products', 'categories', 'suppliers', 'subscriptions', 'funding', 'users', 'privacy', 'payments', 'ledger', 'reports', 'chat', 'audit', 'notifications'],
-            'finance' => ['overview', 'topups', 'orders', 'subscriptions', 'funding', 'payments', 'ledger', 'reports', 'suppliers', 'notifications'],
+            'super_admin' => ['overview', 'topups', 'withdrawals', 'orders', 'products', 'categories', 'suppliers', 'subscriptions', 'funding', 'users', 'privacy', 'payments', 'ledger', 'reports', 'chat', 'settings', 'audit', 'notifications'],
+            'admin' => ['overview', 'topups', 'withdrawals', 'orders', 'products', 'categories', 'suppliers', 'subscriptions', 'funding', 'users', 'privacy', 'payments', 'ledger', 'reports', 'chat', 'audit', 'notifications'],
+            'finance' => ['overview', 'topups', 'withdrawals', 'orders', 'subscriptions', 'funding', 'payments', 'ledger', 'reports', 'suppliers', 'notifications'],
             'catalog' => ['products', 'categories', 'suppliers', 'notifications'],
             'support' => ['users', 'orders', 'subscriptions', 'chat', 'notifications'],
             default => [],

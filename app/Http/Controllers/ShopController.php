@@ -257,7 +257,7 @@ class ShopController extends Controller
         self::money($r);
         abort_unless($subscription->user_id === $r->user()->id, 403);
         $data = $r->validate(['authorized_amount' => 'required|integer|min:1|max:10000000', 'consent' => 'accepted', 'client_key' => 'required|uuid']);
-        if (! Order::where('user_id', $r->user()->id)->where('client_key', $data['client_key'])->exists()) {
+        if (! Order::where('user_id', $r->user()->id)->where('client_key', 'reactivate-'.$subscription->id.'-'.$data['client_key'])->exists()) {
             app(Commerce::class)->prepareCheckout($subscription->product);
         }
 

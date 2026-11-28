@@ -21,6 +21,7 @@ use App\Http\Controllers\SubscriptionInspectionController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierRecoveryController;
 use App\Http\Controllers\UserInspectionController;
+use App\Http\Controllers\WithdrawalController;
 use App\Http\Middleware\AccountContext;
 use App\Services\SessionIdentity;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -79,6 +80,9 @@ Route::prefix('api/v1')->middleware(['private-api', 'account-open'])->group(func
         Route::post('notifications/read', [ShopController::class, 'readNotifications'])->name('customer.notifications.read-all');
         Route::post('notifications/{id}/read', [ShopController::class, 'readNotification'])->whereNumber('id')->name('customer.notifications.read');
         Route::get('orders/{order}', [ShopController::class, 'orderDetail']);
+        Route::get('withdrawals', [WithdrawalController::class, 'index']);
+        Route::post('withdrawals', [WithdrawalController::class, 'store'])->middleware('throttle:6,1,wallet-withdrawals:');
+        Route::post('withdrawals/{withdrawal}/cancel', [WithdrawalController::class, 'cancel'])->whereNumber('withdrawal');
         Route::post('topups', [ShopController::class, 'topup'])->middleware('throttle:6,1,wallet-topups:');
         Route::post('topups/{topup}/cancel', [ShopController::class, 'cancelTopup']);
         Route::get('topups/{topup}/proof', [ShopController::class, 'proof']);
@@ -136,6 +140,8 @@ Route::prefix('api/v1')->middleware(['private-api', 'account-open'])->group(func
             Route::post('subscriptions/{subscription}/resume', [OperationsController::class, 'resumeSubscription']);
             Route::match(['get', 'post'], 'funding', [OperationsController::class, 'funding']);
             Route::post('staff', [OperationsController::class, 'staff']);
+            Route::get('withdrawals', [WithdrawalController::class, 'index']);
+            Route::post('withdrawals/{withdrawal}/review', [WithdrawalController::class, 'review'])->whereNumber('withdrawal')->middleware('throttle:10,1,withdrawal-review:');
             Route::get('data', [AdminController::class, 'data']);
             Route::post('topups/{topup}/review', [AdminController::class, 'review']);
             Route::patch('products/{product}', [AdminController::class, 'product']);

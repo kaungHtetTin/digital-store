@@ -22,6 +22,9 @@ class AccountPrivacy
         if ($user->balance !== 0 || $user->reserved !== 0) {
             $reasons[] = 'Wallet funds and reservations must be resolved before closure.';
         }
+        if (DB::table('withdrawals')->where('user_id', $user->id)->whereIn('status', ['pending', 'processing'])->exists()) {
+            $reasons[] = 'A withdrawal request is still awaiting completion.';
+        }
         if (DB::table('topups')->where('user_id', $user->id)->where('status', 'pending')->exists()) {
             $reasons[] = 'A top-up request is still awaiting review.';
         }

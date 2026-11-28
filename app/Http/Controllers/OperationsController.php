@@ -114,7 +114,7 @@ class OperationsController extends Controller
             $allowed = match ($table) {
                 'orders' => ['queued', 'purchasing', 'processing', 'completed', 'rejected', 'failed', 'review_required', 'refunded'],
                 'topups' => ['pending', 'approved', 'rejected', 'canceled'],
-                default => ['topup', 'purchase', 'reservation', 'release', 'refund', 'adjustment'],
+                default => ['topup', 'purchase', 'reservation', 'release', 'refund', 'adjustment', 'withdrawal', 'withdrawal_reservation', 'withdrawal_release'],
             };
             abort_unless(in_array($d['status'], $allowed, true), 422, 'Choose a supported history status or transaction type.');
             $q->where($table === 'journals' ? 'type' : 'status', $d['status']);
