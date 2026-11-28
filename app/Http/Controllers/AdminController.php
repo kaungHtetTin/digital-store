@@ -274,7 +274,7 @@ class AdminController extends Controller
             abort_unless($order->payment_status === 'reserved', 422, 'Only uncertain reserved purchases can replay the original request.');
             PurchaseOrder::dispatch($order->id);
         }
-        if ($d['action'] === 'reconcile') {
+        if ($d['action'] === 'reconcile' && ! $commerce->recoverStoredAccountDelivery($order)) {
             abort_unless($order->provider_code, 422, 'No provider code. Recover with original-key replay or contact supplier.');
             $fingerprint = $order->request_payload['fingerprint'] ?? null;
             abort_unless(is_string($fingerprint) && $fingerprint !== '', 422, 'Original supplier identity is missing. Verify the outcome with the original supplier.');

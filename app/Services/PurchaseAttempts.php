@@ -46,6 +46,12 @@ class PurchaseAttempts
             throw new \RuntimeException('Stored supplier evidence no longer matches the original request.');
         }
         $response = json_decode(Crypt::decryptString($event->response_ciphertext), true);
+        if (is_array($response) && app(Provider::class)->forOrder($order)->supplier()->driver === 'canboso') {
+            $normalized = app(CanbosoDriver::class)->normalize(json_encode($response, JSON_THROW_ON_ERROR), 'purchase');
+            if ($normalized['valid']) {
+                $response = $normalized['body'];
+            }
+        }
 
         return $this->accepted($order, $response) ? ['event_id' => $event->id, 'response' => $response] : null;
     }

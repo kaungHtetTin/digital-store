@@ -150,7 +150,7 @@ class BatmanDriver implements SupplierDriver
             throw new \UnexpectedValueException;
         }
         $items = [];
-        if ($order['status'] === 'COMPLETED') {
+        if ($order['status'] === 'COMPLETED' && $order['delivery_type'] !== 'activation') {
             if (! is_array($order['items'] ?? null) || ! array_is_list($order['items'])) {
                 throw new \UnexpectedValueException;
             }
@@ -184,7 +184,8 @@ class BatmanDriver implements SupplierDriver
         if (($result['request_status'] ?? null) === 'failed_no_charge' && array_key_exists('order', $result) && $result['order'] === null) {
             return ['success' => false, '_confirmed_no_charge' => true];
         }
-        if (($result['request_status'] ?? null) !== 'completed' || ($result['order']['idempotency_key'] ?? null) !== $this->lookupKey) {
+        if (($result['request_status'] ?? null) !== 'completed'
+            || (isset($result['order']['idempotency_key']) && $result['order']['idempotency_key'] !== $this->lookupKey)) {
             throw new \UnexpectedValueException;
         }
 

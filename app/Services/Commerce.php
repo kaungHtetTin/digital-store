@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\PollSupplierOrder;
 use App\Jobs\PurchaseOrder;
 use App\Models\Order;
 use App\Models\Product;
@@ -254,8 +255,39 @@ class Commerce
             if ($complete && ! $review) {
                 $this->complete($order);
             }
+            if ($initial && $order->status === 'processing' && $order->fulfillment_status === 'awaiting_supplier') {
+                PollSupplierOrder::dispatch($order->id)->delay(now()->addSeconds(10))->beforeCommit();
+            }
             Settings::notify($user->id, 'order:'.$order->id.':'.$order->status, $order->status === 'completed' ? 'Your order is ready' : 'Your order is processing', $order->product_name.' · '.$order->reference, '/orders/'.$order->id);
         });
+    }
+
+    public function recoverStoredAccountDelivery(Order $order): bool
+    {
+        if (! in_array($order->payment_status, ['captured', 'partially_refunded'], true)
+            || ($order->request_payload['product_type'] ?? null) !== 'account'
+            || app(Provider::class)->forOrder($order)->supplier()->driver !== 'canboso') {
+            return false;
+        }
+        $receipt = $order->supplier_response;
+        if (! is_array($receipt)) {
+            return false;
+        }
+        $normalized = app(CanbosoDriver::class)->normalize(json_encode($receipt, JSON_THROW_ON_ERROR), 'purchase');
+        $result = [...$normalized['body'], '_http' => $receipt['_http'] ?? null,
+            '_valid_json' => $normalized['valid'] && ($receipt['_valid_json'] ?? false),
+            '_response_limit_exceeded' => $receipt['_response_limit_exceeded'] ?? false];
+        if (! app(PurchaseAttempts::class)->accepted($order, $result)
+            || ($result['order']['orderCode'] ?? null) !== $order->provider_code
+            || ($result['order']['status'] ?? null) !== 'completed'
+            || ($result['order']['productId'] ?? null) !== $order->request_payload['body']['product_id']
+            || ($result['order']['quantity'] ?? null) !== $order->quantity
+            || ! $this->validAccountDelivery($result['delivery'] ?? null, $order->quantity)) {
+            return false;
+        }
+        $this->reconcile($order, [...$result['order'], 'delivery' => $result['delivery']]);
+
+        return $order->fresh()->status === 'completed';
     }
 
     public function reconcile(Order $order, array $providerOrder): void
@@ -283,10 +315,28 @@ class Commerce
                     }
                     $order->update(['delivery' => $delivery]);
                 }
-                if (($order->request_payload['product_type'] ?? $order->product->type) === 'account' && empty($order->delivery['accounts'])) {
-                    $order->update(['status' => 'review_required', 'fulfillment_status' => 'exception', 'error' => 'Supplier reports completion but account credentials are missing. Retrieve delivery from the supplier before completing locally.']);
+                if (($order->request_payload['product_type'] ?? $order->product->type) === 'account') {
+                    foreach (['productId' => $order->request_payload['body']['product_id'], 'productType' => 'account', 'quantity' => $order->quantity] as $field => $expected) {
+                        abort_if(array_key_exists($field, $providerOrder) && $providerOrder[$field] !== $expected, 422, 'Supplier product or quantity does not match this order.');
+                    }
+                    if (! $this->validAccountDelivery($order->delivery, $order->quantity)) {
+                        $delivery = $providerOrder['delivery'] ?? null;
+                        if (! $this->validAccountDelivery($delivery, $order->quantity)) {
+                            $order->update(['status' => 'review_required', 'fulfillment_status' => 'exception', 'error' => 'Supplier reports completion but account credentials are missing. Retrieve delivery from the supplier before completing locally.']);
 
-                    return;
+                            return;
+                        }
+                        foreach ($delivery['accounts'] as &$account) {
+                            if (isset($account['otherInfo']) && ! is_string($account['otherInfo'])) {
+                                $account['otherInfo'] = json_encode($account['otherInfo']);
+                            }
+                        }
+                        unset($account);
+                        if (isset($delivery['message']) && ! is_string($delivery['message'])) {
+                            $delivery['message'] = json_encode($delivery['message']);
+                        }
+                        $order->update(['delivery' => $delivery]);
+                    }
                 }
                 $activated = null;
                 if (! empty($providerOrder['deliveredAt'])) {
@@ -312,6 +362,16 @@ class Commerce
                 $order->update(['status' => 'review_required', 'error' => 'Supplier status requires review. No automatic refund or replacement was created.']);
             }
         });
+    }
+
+    private function validAccountDelivery(mixed $delivery, int $quantity): bool
+    {
+        $accounts = is_array($delivery) ? ($delivery['accounts'] ?? null) : null;
+
+        return is_array($accounts) && array_is_list($accounts) && count($accounts) >= $quantity
+            && count(array_filter($accounts, fn (mixed $account): bool => is_array($account)
+                && is_string($account['user'] ?? null) && trim($account['user']) !== ''
+                && is_string($account['password'] ?? null) && trim($account['password']) !== '')) === count($accounts);
     }
 
     private function validDigitalDelivery(mixed $delivery, int $quantity): bool

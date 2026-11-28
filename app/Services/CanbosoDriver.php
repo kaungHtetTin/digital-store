@@ -42,7 +42,51 @@ class CanbosoDriver implements SupplierDriver
         }
         $body = json_decode($text, true);
         $valid = is_array($body) && ! array_is_list($body);
+        if ($valid && ($body['success'] ?? null) === true) {
+            if ($endpoint === 'purchase' && ($body['order']['productType'] ?? 'account') === 'account') {
+                $body = $this->normalizeAccountDelivery($body);
+            }
+            if ($endpoint === 'orders' && is_array($body['orders'] ?? null)) {
+                foreach ($body['orders'] as &$order) {
+                    if (is_array($order) && ($order['productType'] ?? 'account') === 'account') {
+                        $order = $this->normalizeAccountDelivery($order);
+                    }
+                }
+                unset($order);
+            }
+        }
 
         return ['body' => $valid ? $body : [], 'valid' => $valid, 'metadata' => $metadata];
+    }
+
+    private function normalizeAccountDelivery(array $body): array
+    {
+        if (! is_array($body['delivery']['accounts'] ?? null)) {
+            return $body;
+        }
+        foreach ($body['delivery']['accounts'] as &$account) {
+            if (! is_array($account) || ! is_string($account['user'] ?? null)
+                || (isset($account['password']) && (! is_string($account['password']) || trim($account['password']) !== ''))) {
+                continue;
+            }
+            $parts = explode('|', $account['user']);
+            if (! in_array(count($parts), [2, 3], true) || ! filter_var(trim($parts[0]), FILTER_VALIDATE_EMAIL)
+                || trim($parts[1]) === '' || preg_match('/[\r\n\x00]/', $account['user'])
+                || (isset($parts[2]) && ! preg_match('/^[A-Z2-7]{16,128}$/iD', trim($parts[2])))) {
+                continue;
+            }
+            $notes = $account['otherInfo'] ?? null;
+            if ($notes !== null && ! is_string($notes)) {
+                continue;
+            }
+            $account['user'] = trim($parts[0]);
+            $account['password'] = $parts[1];
+            if (isset($parts[2])) {
+                $account['otherInfo'] = ($notes !== null && $notes !== '' ? $notes."\n" : '').'2FA: '.trim($parts[2]);
+            }
+        }
+        unset($account);
+
+        return $body;
     }
 }

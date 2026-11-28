@@ -250,6 +250,29 @@ class BatmanProviderTest extends TestCase
         $this->assertStringNotContainsString('ROTATED-KEY', DB::table('suppliers')->where('id', $this->supplier->id)->value('credentials'));
     }
 
+    public function test_activation_completion_does_not_require_stock_delivery_items(): void
+    {
+        $product = $this->product(['delivery_type' => 'activation', 'stock' => null]);
+        $order = $this->purchase($product, ['activation_identifier' => 'buyer@example.invalid']);
+        $remote = $this->remoteOrder(['delivery_type' => 'activation']);
+        unset($remote['items']);
+        $this->fakeResponses(['https://batman.sarl/api/reseller/orders' => Http::response(['success' => true, 'order' => $remote])]);
+        $this->processPurchase($order);
+        $this->assertSame('completed', $order->fresh()->status);
+        $this->assertSame('Supplier confirmed activation.', $order->fresh()->delivery['message']);
+    }
+
+    public function test_exact_lookup_reference_is_sufficient_when_order_does_not_repeat_the_optional_key(): void
+    {
+        $order = $this->purchase();
+        $order->update(['attempts' => 1]);
+        $this->fakeResponses(['https://batman.sarl/api/reseller/orders/lookup*' => Http::response(['success' => true, 'total' => 1, 'results' => [['request_status' => 'completed', 'idempotency_key' => $order->provider_key, 'order' => $this->remoteOrder()]]])]);
+        $this->processPurchase($order);
+        $this->assertSame('completed', $order->fresh()->status);
+        $this->assertSame('captured', $order->fresh()->payment_status);
+        Http::assertNotSent(fn ($request): bool => $request->method() === 'POST');
+    }
+
     public function test_stale_partial_or_invalid_catalog_cannot_refresh_or_replace_existing_products(): void
     {
         $product = $this->product();
