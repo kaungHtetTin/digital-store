@@ -119,7 +119,7 @@ class CatalogController extends Controller
 
     public static function qrUrl(int $id, ?string $path): ?string
     {
-        return $path ? '/api/v1/payment-methods/'.$id.'/qr?v='.substr(hash('sha256', $path), 0, 12) : null;
+        return $path ? request()->getBaseUrl().'/api/v1/payment-methods/'.$id.'/qr?v='.substr(hash('sha256', $path), 0, 12) : null;
     }
 
     public function removeQr(Request $request, int $id): array

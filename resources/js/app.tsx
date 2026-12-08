@@ -1,3 +1,4 @@
+import {appBasePath,appUrl} from './app-url';
 import {UserAvatar} from './user-avatar';
 import {Tr} from './lib';
 import React, {useEffect,useRef,useState} from 'react';
@@ -87,7 +88,7 @@ function Shell(){
  const title=authRoute?(titles[location.pathname]??'Set a new password'):admin?'Admin workspace':titles[location.pathname] ?? (location.pathname.startsWith('/products/')?'Product details':'Your digital workspace');
  const pageLabel=t(authRoute?title:admin?(adminNav.find(([path])=>path===location.pathname)?.[1]??'Admin workspace'):title);
  useEffect(()=>{document.title=pageLabel+' | '+boot.store.name},[pageLabel,boot.store.name]);
- useEffect(()=>{const logo=boot.store.logo_url,icon=logo?logo.replace('/store/logo','/store/icons/192'):'/favicon-32.png?v=monelix-frame-v2';const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');link?.setAttribute('href',icon);link?.setAttribute('type','image/png');document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')?.setAttribute('href',logo?icon:'/icon-192.png?v=monelix-frame-v2')},[boot.store.logo_url]);
+ useEffect(()=>{const logo=boot.store.logo_url,icon=logo?logo.replace('/store/logo','/store/icons/192'):appUrl('favicon-32.png?v=monelix-frame-v2');const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');link?.setAttribute('href',icon);link?.setAttribute('type','image/png');document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')?.setAttribute('href',logo?icon:appUrl('icon-192.png?v=monelix-frame-v2'))},[boot.store.logo_url]);
  useEffect(()=>{if(previousPath.current!==location.pathname){previousPath.current=location.pathname;pendingRouteFocus.current=location.pathname;returnToMenu.current=false;setDrawer(false);setAnnouncement(pageLabel);window.scrollTo(0,0)}if(drawer||pendingRouteFocus.current!==location.pathname)return;const frame=requestAnimationFrame(()=>{pendingRouteFocus.current=null;document.querySelector<HTMLElement>('#main-content')?.focus({preventScroll:true})});return()=>cancelAnimationFrame(frame)},[location.pathname,drawer]);
  if(authRoute)return <AuthLayout><Routes>
   <Route path="/login" element={<AuthPage key="customer-login"/>}/>
@@ -104,7 +105,7 @@ function Shell(){
   {mobile&&drawer&&<div className="nav-scrim" data-dialog-backdrop aria-hidden="true" onClick={()=>setDrawer(false)}/>}
   <aside ref={sidebar} id="primary-navigation" className={'sidebar '+(mobile&&drawer?'open':'')} hidden={mobile&&!drawer} role={mobile&&drawer?'dialog':undefined} aria-modal={mobile&&drawer?true:undefined} aria-label={t('Main navigation')} tabIndex={-1}>
    <div className="sidebar-mobile-heading"><strong><Tr>Menu</Tr></strong><button className="icon-button" aria-label={t('Close menu')} onClick={()=>setDrawer(false)}><X/></button></div>
-   <Link to={admin?'/admin':'/'} className="wordmark"><img src="/icon-192.png?v=monelix-frame-v2" alt=""/><span className="brand-name" title={boot.store.name}>{boot.store.name}<span className="brand-dot"><Tr>.</Tr></span></span>{admin&&<small><Tr>ADMIN</Tr></small>}</Link>
+   <Link to={admin?'/admin':'/'} className="wordmark"><img src={appUrl('icon-192.png?v=monelix-frame-v2')} alt=""/><span className="brand-name" title={boot.store.name}>{boot.store.name}<span className="brand-dot"><Tr>.</Tr></span></span>{admin&&<small><Tr>ADMIN</Tr></small>}</Link>
    <div className="workspace-label">{t(admin?'WORKSPACE':'YOUR DIGITAL SPACE')}</div>
    <GuestLanguage/>
    <nav>{(admin?adminNav.filter(([path])=>boot.sections.includes(path.split('/')[2]??'overview')):customerNav).map(([path,label,Icon])=><NavLink key={path} to={path} end={path==='/'||path==='/admin'}><Icon size={20}/><span>{t(label)}</span>{path==='/subscriptions'&&account.subscriptions.length>0&&<small>{account.subscriptions.length}</small>}{path==='/admin/chat'&&account.chat_unread>0&&<small>{account.chat_unread}</small>}</NavLink>)}</nav>
@@ -131,4 +132,4 @@ function Shell(){
 }
 function Protected({children,staff=false}:{children:React.ReactNode,staff?:boolean}){const {boot}=useApp();const location=useLocation();if(!boot.user)return <Navigate replace to={(staff?'/admin/login':'/login')+'?redirect='+encodeURIComponent(location.pathname+location.search)}/>;if(staff&&location.pathname==='/admin'&&boot.sections?.length&&!boot.sections.includes('overview'))return <Navigate replace to={'/admin/'+boot.sections[0]}/>;if(staff&&(!boot.sections?.length||!boot.sections.includes(location.pathname.split('/')[2]??'overview')))return <div className="empty"><h1><Tr>Access restricted</Tr></h1><p><Tr>This area is available to authorized staff.</Tr></p></div>;return <>{children}</>}
 
-createRoot(document.getElementById('root')!).render(<BrowserRouter><App/></BrowserRouter>);
+createRoot(document.getElementById('root')!).render(<BrowserRouter basename={appBasePath||'/'}><App/></BrowserRouter>);

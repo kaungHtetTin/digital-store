@@ -48,6 +48,6 @@ class StoreBrandingController extends Controller
     {
         $name = Settings::storeName();
 
-        return response()->json(['id' => '/', 'name' => $name, 'short_name' => $name, 'start_url' => '/', 'scope' => '/', 'display' => 'standalone', 'background_color' => '#f3f6fa', 'theme_color' => '#0f1b2d', 'icons' => array_map(fn (int $size): array => ['src' => StoreBranding::logoUrl($size) ?? '/icon-'.$size.'.png?v=monelix-frame-v2', 'sizes' => $size.'x'.$size, 'type' => 'image/png', 'purpose' => 'any'], [192, 512])], 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'no-store']);
+        return response()->json(['id' => request()->getBaseUrl().'/', 'name' => $name, 'short_name' => $name, 'start_url' => request()->getBaseUrl().'/', 'scope' => request()->getBaseUrl().'/', 'display' => 'standalone', 'background_color' => '#f3f6fa', 'theme_color' => '#0f1b2d', 'icons' => array_map(fn (int $size): array => ['src' => StoreBranding::logoUrl($size) ?? request()->getBaseUrl().'/icon-'.$size.'.png?v=monelix-frame-v2', 'sizes' => $size.'x'.$size, 'type' => 'image/png', 'purpose' => 'any'], [192, 512])], 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'no-store']);
     }
 }

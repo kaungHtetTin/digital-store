@@ -1,3 +1,4 @@
+import {appUrl} from './app-url';
 import {TableScroll} from './table-scroll';
 import React,{useEffect,useState} from 'react';
 import {useLocation,useSearchParams} from 'react-router-dom';
@@ -14,7 +15,7 @@ export function Reports(){
  const {data:report,error,loading:busy,reload:load}=useQueryResource('admin/reports?'+query);
  useEffect(()=>{if(hash==='#metric-definitions'){const target=document.getElementById('metric-definitions');target?.focus();target?.scrollIntoView({block:'start'})}},[hash,report]);
  return <><PageHeading eyebrow="MAKE THE NUMBERS MEANINGFUL" title="Financial reports" description="Receipts, recognized sales, supplier costs and refunds, with a clear MMK trail."/>
- <section className="panel"><ReportFilters applied={applied} onApply={filters=>setParams(queryString(filters))} busy={busy} exportUrl={report?'/api/v1/admin/reports/export?'+queryString(report.filters):undefined}/>{error?<div className="empty" role="alert"><h3><Tr>Couldn’t load the report</Tr></h3><p><Tr>{error}</Tr></p><Action onClick={load}><Tr>Try again</Tr></Action></div>:!report?<Loading/>:<>
+ <section className="panel"><ReportFilters applied={applied} onApply={filters=>setParams(queryString(filters))} busy={busy} exportUrl={report?appUrl('api/v1/admin/reports/export?'+queryString(report.filters)):undefined}/>{error?<div className="empty" role="alert"><h3><Tr>Couldn’t load the report</Tr></h3><p><Tr>{error}</Tr></p><Action onClick={load}><Tr>Try again</Tr></Action></div>:!report?<Loading/>:<>
  <div className="report-meta"><span>{report.filters.from} – {report.filters.to} · {report.timezone}</span><span><Tr>Generated </Tr>{date(report.generated_at)}</span></div>
  <div className="admin-stats report-metrics">{[[Wallet,'Approved receipts',report.totals.receipts],[ChartNoAxesCombined,'Net recognized sales',report.totals.net_sales],[ReceiptText,'Recorded supplier cost',report.totals.cost],[TrendingUp,'Gross profit',report.totals.gross_profit]].map(([Icon,label,value]:any)=><div className="metric" key={label}><div><span className="stat-icon"><Icon size={20}/></span><small><Tr>{label}</Tr></small></div><h2>{mmk(value)}</h2></div>)}</div>
  {report.totals.unvalued_orders>0&&<div className="info-box warning"><TriangleAlert size={18}/><p>{report.totals.unvalued_orders}<Tr> paid orders have no valued supplier cost. Gross profit is incomplete until those costs are reconciled.</Tr></p></div>}

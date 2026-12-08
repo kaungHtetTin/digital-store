@@ -1,3 +1,4 @@
+import {appUrl} from './app-url';
 import React, {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {X, LoaderCircle, CheckCircle2, AlertCircle, SearchX} from 'lucide-react';
 import {useDialogFocus} from './dialog-focus';
@@ -30,7 +31,7 @@ export async function api(path:string,method='GET',body?:any,options:{keepalive?
   const revision=accountRevision;
   const headers:Record<string,string>={'Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':csrf,'X-Account-Context':String(expectedAccount)};
   if(body && !(body instanceof FormData)) headers['Content-Type']='application/json';
-  const response=await (body instanceof FormData&&options.onUploadProgress?uploadRequest('/api/v1/'+path,method,body,headers,options.onUploadProgress):fetch('/api/v1/'+path,{method,headers,credentials:'same-origin',keepalive:options.keepalive??false,body:body instanceof FormData ? body:body ? JSON.stringify(body):undefined})).catch(error=>{if(authRequest&&revision===accountRevision)window.dispatchEvent(new Event('nexa:auth-failed'));throw error});
+  const response=await (body instanceof FormData&&options.onUploadProgress?uploadRequest(appUrl('api/v1/'+path),method,body,headers,options.onUploadProgress):fetch(appUrl('api/v1/'+path),{method,headers,credentials:'same-origin',keepalive:options.keepalive??false,body:body instanceof FormData ? body:body ? JSON.stringify(body):undefined})).catch(error=>{if(authRequest&&revision===accountRevision)window.dispatchEvent(new Event('nexa:auth-failed'));throw error});
   let decoded=true;
   const data=await response.json().catch(()=>{decoded=false;return {message:'The server returned an unexpected response.'}});
   if(revision===accountRevision&&(([401,419].includes(response.status)&&(response.status===419||!path.startsWith('auth/')))||(response.status===409&&data?.code==='account_context_changed'))){

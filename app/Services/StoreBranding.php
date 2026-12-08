@@ -31,7 +31,7 @@ class StoreBranding
     {
         $assets = self::assets();
 
-        return $assets ? '/api/v1/store/'.($size === null ? 'logo' : 'icons/'.$size).'?v='.substr(hash('sha256', $assets['source']), 0, 16) : null;
+        return $assets ? request()->getBaseUrl().'/api/v1/store/'.($size === null ? 'logo' : 'icons/'.$size).'?v='.substr(hash('sha256', $assets['source']), 0, 16) : null;
     }
 
     public function upload(UploadedFile $file): string
@@ -86,7 +86,7 @@ class StoreBranding
             throw $exception;
         }
 
-        return '/api/v1/store/logo?v='.substr(hash('sha256', $source), 0, 16);
+        return request()->getBaseUrl().'/api/v1/store/logo?v='.substr(hash('sha256', $source), 0, 16);
     }
 
     public function remove(): void

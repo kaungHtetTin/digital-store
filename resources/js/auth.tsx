@@ -1,3 +1,4 @@
+import {appUrl} from './app-url';
 import React,{useState} from 'react';
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ArrowLeft,Moon,ShieldCheck,Sparkles,Sun} from 'lucide-react';
@@ -10,7 +11,7 @@ export function AuthLayout({children}:{children:React.ReactNode}){
  return <div className={'auth-shell'+(admin?' staff-auth-shell':'')}>
   <a className="skip-link" href="#main-content"><Tr>Skip to content</Tr></a>
   <header className="auth-header">
-   <Link to="/" className="auth-brand"><img src={boot.store.logo_url??'/icon.svg'} alt=""/><span title={boot.store.name}>{boot.store.name}</span></Link>
+   <Link to="/" className="auth-brand"><img src={boot.store.logo_url??appUrl('icon.svg')} alt=""/><span title={boot.store.name}>{boot.store.name}</span></Link>
    <div className="auth-header-actions"><GuestLanguage/><button type="button" className="icon-button" aria-label={t(theme==='light'?'Use dark theme':'Use light theme')} onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?<Moon size={18}/>:<Sun size={18}/>}</button><Link to="/" className="auth-back-link"><ArrowLeft size={16}/><span><Tr>Back to storefront</Tr></span></Link></div>
   </header>
   <main id="main-content" className="auth-main" tabIndex={-1}>{children}</main>
@@ -51,7 +52,7 @@ export function AuthPage({register=false,forgot=false,reset=false,admin=false}:{
    <h2>{t(forgot?'Forgot your password?':reset?'Set a new password':register?'Start something great':admin?'Admin sign in':'Good to see you again')}</h2>
    <p>{t(forgot?'We’ll send you a secure reset link.':register?'Create your account and unlock your digital essentials.':admin?'Use your staff account to open the admin workspace.':'Sign in to your digital workspace.')}</p>
    {googleError&&<div className="info-box warning" role="alert">{t(googleErrors[googleError]??googleErrors.failed)}</div>}
-   {!admin&&!forgot&&!reset&&<div className="google-auth"><a role="link" aria-label={t('Continue with Google')} className={'button secondary full'+(!boot.google_enabled?' disabled-link':'')} aria-disabled={!boot.google_enabled} tabIndex={boot.google_enabled?0:-1} href={boot.google_enabled?'/auth/google/redirect?'+googleParams:undefined}><span className="google-mark" aria-hidden="true">G</span><Tr>Continue with Google</Tr></a>{!boot.google_enabled&&<small><Tr>Google sign-in is not configured yet.</Tr></small>}<div className="auth-divider"><Tr>or continue with email</Tr></div></div>}
+   {!admin&&!forgot&&!reset&&<div className="google-auth"><a role="link" aria-label={t('Continue with Google')} className={'button secondary full'+(!boot.google_enabled?' disabled-link':'')} aria-disabled={!boot.google_enabled} tabIndex={boot.google_enabled?0:-1} href={boot.google_enabled?appUrl('auth/google/redirect?'+googleParams):undefined}><span className="google-mark" aria-hidden="true">G</span><Tr>Continue with Google</Tr></a>{!boot.google_enabled&&<small><Tr>Google sign-in is not configured yet.</Tr></small>}<div className="auth-divider"><Tr>or continue with email</Tr></div></div>}
    <FormValidation onSubmit={submit}><form>
     {register&&<Field name="name" label="Full name"><input required value={name} onChange={event=>setName(event.target.value)} autoComplete="name"/></Field>}
     <Field name="email" label="Email address"><input required type="email" value={email} onChange={event=>setEmail(event.target.value)} autoComplete={register?'email':'username'} placeholder="you@example.com"/></Field>

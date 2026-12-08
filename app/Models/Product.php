@@ -21,7 +21,7 @@ class Product extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? '/api/v1/products/'.$this->id.'/image?v='.substr(hash('sha256', $this->image_path), 0, 12) : null;
+        return $this->image_path ? request()->getBaseUrl().'/api/v1/products/'.$this->id.'/image?v='.substr(hash('sha256', $this->image_path), 0, 12) : null;
     }
 
     public function getRetailSummaryAttribute(): array

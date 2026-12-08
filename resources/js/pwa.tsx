@@ -1,3 +1,4 @@
+import {appUrl} from './app-url';
 import {Tr,useApp,useOnlineStatus} from './lib';
 import React,{useEffect,useRef,useState} from 'react';
 import {RefreshCw,WifiOff} from 'lucide-react';
@@ -13,7 +14,7 @@ export function PwaStatus(){
   const found=()=>{const worker=registration?.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')ready()})};
   const changed=()=>{if(accepted.current)location.reload()};
   navigator.serviceWorker.addEventListener('controllerchange',changed);
-  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(value=>{if(disposed)return;registration=value;ready();value.addEventListener('updatefound',found);value.update().catch(()=>{})}).catch(()=>{});
+  navigator.serviceWorker.register(appUrl('sw.js'),{updateViaCache:'none'}).then(value=>{if(disposed)return;registration=value;ready();value.addEventListener('updatefound',found);value.update().catch(()=>{})}).catch(()=>{});
   const check=()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration?.update().catch(()=>{})};
   document.addEventListener('visibilitychange',check);
   return()=>{disposed=true;document.removeEventListener('visibilitychange',check);navigator.serviceWorker.removeEventListener('controllerchange',changed);registration?.removeEventListener('updatefound',found)};

@@ -147,6 +147,13 @@ class Provider
             throw new ProviderRequestNotSent('Provider request budget is busy; try later.', 2);
         }
         try {
+            if ($supplier->driver === 'csxstore') {
+                $burstKey = $this->settingKey('provider:second');
+                if (RateLimiter::tooManyAttempts($burstKey, 3)) {
+                    throw new ProviderRequestNotSent('Provider request budget exhausted; try later.', 2);
+                }
+                RateLimiter::hit($burstKey, 1);
+            }
             foreach (['all' => 50, $endpoint => $endpoint === 'purchase' ? 45 : 20] as $scope => $limit) {
                 if (RateLimiter::tooManyAttempts($this->settingKey('provider:'.$scope), $limit)) {
                     throw new ProviderRequestNotSent('Provider request budget exhausted; try later.', max(1, RateLimiter::availableIn($this->settingKey('provider:'.$scope)) + 1));

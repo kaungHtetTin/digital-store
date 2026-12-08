@@ -22,6 +22,7 @@
   <script>
     (() => {
       const copy={en:{title:'Offline',heading:'You’re offline',description:'Reconnect to browse your account, chat with support, or make a purchase. Financial actions need a secure online connection.',retry:'Try again',language:'Language'},my:{title:'အင်တာနက် မရှိပါ',heading:'အင်တာနက် ချိတ်ဆက်မထားပါ',description:'အကောင့်ကြည့်ရန်၊ အကူအညီတောင်းရန် သို့မဟုတ် ဝယ်ယူရန် အင်တာနက်ပြန်ချိတ်ပါ။ ငွေကြေးဆိုင်ရာ လုပ်ဆောင်မှုများအတွက် လုံခြုံသော အင်တာနက်ချိတ်ဆက်မှု လိုအပ်ပါသည်။',retry:'ထပ်ကြိုးစားရန်',language:'ဘာသာစကား'}};
+      document.getElementById('retry').href=new URL('./',document.querySelector('meta[name="app-base-path"]')?.content||location.origin+'/').pathname;
       const language=document.getElementById('language');
       const apply=value=>{const locale=value==='my'?'my':'en',text=copy[locale];document.documentElement.lang=locale;document.title=text.title;language.value=locale;for(const key of ['heading','description','retry'])document.getElementById(key).textContent=text[key];document.getElementById('language-label').textContent=text.language};
       try{apply(localStorage.getItem('nexa-locale'))}catch{apply('en')}

@@ -159,6 +159,13 @@ class PurchaseOrder implements ShouldQueue
             }
             if ($attempts->accepted($order, $result)) {
                 $apply($result);
+            } elseif (! $priorAttempt && in_array($provider->supplier()->driver, ['csxstore', 'aitoolify'], true)
+                && ($result['_valid_json'] ?? false) === true && ($result['_confirmed_no_charge'] ?? false) === true
+                && in_array($result['_http'] ?? null, [400, 401, 402, 403, 404, 409, 422], true)) {
+                DB::transaction(function () use ($order, $commerce, $attempts, $run): void {
+                    $commerce->fail($order, 'Supplier rejected this purchase before charging.');
+                    $attempts->record($order, $run, 'rejected', reason: 'confirmed_no_charge');
+                });
             } elseif ($provider->supplier()->driver === 'bearai' && ($result['_valid_json'] ?? false) === true && ($result['_confirmed_no_charge'] ?? false) === true && in_array($result['_http'] ?? null, [200, 400, 401, 402, 403, 404, 409, 422], true)) {
                 DB::transaction(function () use ($order, $commerce, $attempts, $run): void {
                     $commerce->fail($order, 'BearAI rejected this purchase before charging.');

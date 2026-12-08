@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="INITIAL_ADMIN_EMAIL" value="" force="true"/>
         <env name="INITIAL_ADMIN_PASSWORD" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

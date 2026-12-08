@@ -10,7 +10,7 @@ class Topup extends Model
     {
         $data = parent::toArray();
         if (isset($data['method_snapshot'])) {
-            $data['method_snapshot']['qr_url'] = ! empty($data['method_snapshot']['qr_path']) ? '/api/v1/topups/'.$this->id.'/qr' : null;
+            $data['method_snapshot']['qr_url'] = ! empty($data['method_snapshot']['qr_path']) ? request()->getBaseUrl().'/api/v1/topups/'.$this->id.'/qr' : null;
             unset($data['method_snapshot']['qr_path']);
         }
 
