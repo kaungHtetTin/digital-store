@@ -39,6 +39,64 @@ class ResellerSuppliersTest extends TestCase
         return ['CSxStore' => ['csxstore', 'USD'], 'AIToolify' => ['aitoolify', 'USDT']];
     }
 
+    public static function aitoolifyProductTypes(): array
+    {
+        return ['digital' => ['Digital'], 'link' => ['Link'], 'account' => ['Account'], 'slot' => ['Slot'], 'legacy digital' => ['digital'], 'legacy upgrade' => ['upgrade_account']];
+    }
+
+    #[DataProvider('aitoolifyProductTypes')]
+    public function test_syncs_live_aitoolify_product_types_as_digital_delivery(string $type): void
+    {
+        $supplier = $this->supplier('aitoolify', 'USDT');
+        $this->fakeResponses(['*' => Http::response($this->catalog($supplier, ['type' => $type]))]);
+
+        $this->assertSame(1, app(Provider::class)->forSupplier($supplier)->sync());
+
+        $product = Product::where('supplier_id', $supplier->id)->sole();
+        $this->assertSame('digital_item', $product->type);
+        $this->assertTrue($product->requirements['digitalDelivery']);
+        $this->assertSame('USDT', $product->native_currency);
+        $this->assertFalse($product->published);
+    }
+
+    public function test_live_slot_and_account_types_preserve_fulfillment_requirements(): void
+    {
+        $supplier = $this->supplier('aitoolify', 'USDT');
+        $body = $this->catalog($supplier, ['type' => 'Slot', 'requires_email' => true, 'stock' => null, 'is_unlimited' => true]);
+        $body['products'][] = [...$body['products'][0], 'id' => 26, 'name' => 'Account upgrade', 'type' => 'Account', 'requires_email' => false, 'requires_account' => true];
+        $body['count'] = 2;
+        $this->fakeResponses(['*' => Http::response($body)]);
+
+        $this->assertSame(2, app(Provider::class)->forSupplier($supplier)->sync());
+
+        $slot = Product::where('supplier_id', $supplier->id)->where('provider_id', '25')->sole();
+        $this->assertTrue($slot->requirements['customerEmail']);
+        $this->assertSame(1, $slot->requirements['quantityFixed']);
+        $this->assertArrayNotHasKey('digitalDelivery', $slot->requirements);
+        $this->assertNull($slot->stock);
+        $this->assertDatabaseHas('supplier_products', ['supplier_id' => $supplier->id, 'external_id' => '26', 'stock' => 0]);
+    }
+
+    public static function unsupportedProductTypes(): array
+    {
+        return ['unknown AIToolify' => ['aitoolify', 'USDT', 'unknown'], 'invalid AIToolify type' => ['aitoolify', 'USDT', ['Digital']], 'AIToolify-only type on CSxStore' => ['csxstore', 'USD', 'Link']];
+    }
+
+    #[DataProvider('unsupportedProductTypes')]
+    public function test_rejects_unsupported_types_and_retains_previous_catalog(string $code, string $currency, mixed $type): void
+    {
+        $supplier = $this->supplier($code, $currency);
+        $product = $this->product($supplier);
+        $this->fakeResponses(['*' => Http::response($this->catalog($supplier, ['type' => $type, 'stock' => 99]))]);
+
+        try {
+            app(Provider::class)->forSupplier($supplier)->sync();
+            $this->fail('Unsupported product type was accepted.');
+        } catch (CatalogSyncFailed) {
+            $this->assertSame(10, $product->fresh()->stock);
+        }
+    }
+
     private function supplier(string $code, string $currency): Supplier
     {
         Settings::put('fx_'.$currency, '2000');

@@ -140,6 +140,11 @@ abstract class ResellerApiDriver implements SupplierDriver
         return ['success' => true, 'walletCurrency' => $this->currency, 'balance' => app(OrderCosts::class)->decimal($source[$this->balanceField] ?? null, 'balance')];
     }
 
+    protected function supportsProductType(mixed $type): bool
+    {
+        return in_array($type, ['account', 'activation', 'manual_activation'], true);
+    }
+
     private function catalog(array $source, object $typed): array
     {
         $items = $source[$this->catalogKey] ?? null;
@@ -169,7 +174,7 @@ abstract class ResellerApiDriver implements SupplierDriver
             }
             $id = (string) $item[$this->productIdField];
             $ids[$id] = true;
-            if (! in_array($item['type'] ?? null, $this->catalogKey === 'services' ? ['account', 'activation', 'manual_activation'] : ['digital', 'slot', 'account', 'upgrade_account'], true)) {
+            if (! $this->supportsProductType($item['type'] ?? null)) {
                 throw new \UnexpectedValueException;
             }
             foreach (['requires_email', 'requires_account', 'requires_activation_email', 'manual_activation', 'is_unlimited', 'queue_supported'] as $field) {

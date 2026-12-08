@@ -27,4 +27,9 @@ class AitoolifyDriver extends ResellerApiDriver
     protected string $referenceField = 'order_ref';
 
     protected string $emailField = 'customer_email';
+
+    protected function supportsProductType(mixed $type): bool
+    {
+        return is_string($type) && in_array(strtolower($type), ['digital', 'link', 'account', 'slot', 'upgrade_account'], true);
+    }
 }
