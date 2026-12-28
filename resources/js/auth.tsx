@@ -4,7 +4,7 @@ import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ArrowLeft,Moon,ShieldCheck,Sparkles,Sun} from 'lucide-react';
 import {Action,api,Field,FormValidation,Tr,useApp} from './lib';
 import {GuestLanguage} from './guest-language';
-import {ProductIcon} from './customer';
+
 
 export function AuthLayout({children}:{children:React.ReactNode}){
  const {boot,theme,setTheme,t}=useApp(),location=useLocation(),admin=location.pathname.startsWith('/admin/');
@@ -45,7 +45,7 @@ export function AuthPage({register=false,forgot=false,reset=false,admin=false}:{
  return <div className="auth-layout">
   <section className="auth-intro">
    <span className="hero-label">{admin?<ShieldCheck size={15}/>:<Sparkles size={15}/>}<Tr>{admin?'STAFF ACCESS':'A LITTLE MORE POSSIBILITY'}</Tr></span>
-   {admin?<><h1><Tr>Manage your digital storefront</Tr></h1><p><Tr>Sign in to manage products, payments and customer support.</Tr></p><div className="auth-staff-note"><ShieldCheck size={20}/><p><Tr>Only authorized staff accounts can access the admin workspace.</Tr></p></div></>:<><h1><Tr>Your best work</Tr>{' '}<br/><Tr>starts with</Tr>{' '}<br/><span><Tr>better tools.</Tr></span></h1><p><Tr>One account for the digital services you love.</Tr><br/><Tr>Simple payments. Helpful humans. More possibility.</Tr></p><div className="auth-icons">{boot.products.slice(0,3).map((product:any)=><ProductIcon key={product.id} product={product}/>)}</div></>}
+   {admin?<><h1><Tr>Manage your digital storefront</Tr></h1><p><Tr>Sign in to manage products, payments and customer support.</Tr></p><div className="auth-staff-note"><ShieldCheck size={20}/><p><Tr>Only authorized staff accounts can access the admin workspace.</Tr></p></div></>:<><h1><Tr>Your best work</Tr>{' '}<br/><Tr>starts with</Tr>{' '}<br/><span><Tr>better tools.</Tr></span></h1><p><Tr>One account for the digital services you love.</Tr><br/><Tr>Simple payments. Helpful humans. More possibility.</Tr></p><div className="auth-icons">{['capcut','chatgpt','canva','spotify'].map(name=><img key={name} src={appUrl('brands/'+name+'.png')} alt=""/>)}</div></>}
   </section>
   <section className="panel auth-form">
    <span className="eyebrow store-brand-text"><Tr values={{store:boot.store.name}}>{'WELCOME TO {store}'}</Tr></span>

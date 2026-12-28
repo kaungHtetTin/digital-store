@@ -4,6 +4,10 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Premium apps, ':'ပရီမီယံအက်ပ်များ ',
+ 'local prices.':'ကျပ်ငွေဖြင့်',
+ 'Choose a plan and pay in MMK with your wallet.':'နှစ်သက်ရာအစီအစဉ်ကို ရွေးပြီး ပိုက်ဆံအိတ်နဲ့ ပေးချေနိုင်ပါတယ်။',
+ 'Filters':'စစ်ထုတ်ရန်',
  'Resume order rejection':'အော်ဒါငြင်းပယ်မှုကို ဆက်လုပ်ရန်',
  'Reject unaccepted order':'ပေးသွင်းသူ မလက်ခံရသေးသော အော်ဒါကို ငြင်းပယ်ရန်',
  'Return reserved funds to the customer and stop this order from being purchased.':'ချန်ထားသောငွေကို ဝယ်သူထံ ပြန်ပေးပြီး ဤအော်ဒါကို ဝယ်ယူခြင်းမှ ရပ်တန့်ပါ။',
