@@ -57,7 +57,7 @@ export function CheckoutDetails({id}:{id:number}){
  return <CheckoutAnswers data={data} title="Customer checkout details"/>
 }
 
-export function CheckoutAnswers({data,title}:{data?:Row,title:string}){
+export function CheckoutAnswers({data,title,onEdit,disabled}:{data?:Row,title:string,onEdit?:(key:string)=>void,disabled?:boolean}){
  const {t}=useApp();
  const [copied,setCopied]=useState(''),[failed,setFailed]=useState(false);
  if(!data?.fields)return null;
@@ -69,10 +69,11 @@ export function CheckoutAnswers({data,title}:{data?:Row,title:string}){
    const label=key==='store_additional'&&data.prompt?data.prompt:t(supplierLabels[key]??labels[key.slice(6)]);
    return <div className="checkout-answer" key={key}>
     <div><small>{label}</small><div dir="auto">{text}</div></div>
+    {onEdit?<button type="button" className="button secondary" disabled={disabled} aria-label={t('Edit')+' '+label} onClick={()=>onEdit(key)}><Tr>Edit</Tr></button>:
     <button className="button secondary" type="button" aria-label={t('Copy')+' '+label} onClick={async()=>{
      try{await navigator.clipboard.writeText(text);setCopied(key);setFailed(false)}
      catch{setCopied('');setFailed(true)}
-    }}>{copied===key?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{t(copied===key?'Copied':'Copy')}</span></button>
+    }}>{copied===key?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{t(copied===key?'Copied':'Copy')}</span></button>}
    </div>
   })}
   {failed&&<small role="alert"><Tr>Select the text and copy it manually.</Tr></small>}

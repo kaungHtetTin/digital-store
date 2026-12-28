@@ -63,7 +63,9 @@ class CheckoutQuoteTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(array_keys($answers));
         $this->postJson('/api/v1/checkout/quotes', [...$base, ...$answers, 'store_phone' => 'bad', 'store_email' => 'bad'])
             ->assertUnprocessable()->assertJsonValidationErrors(['store_phone', 'store_email']);
-        $quote = $this->postJson('/api/v1/checkout/quotes', $base + $answers)->assertOk()->json();
+        $quote = $this->postJson('/api/v1/checkout/quotes', $base + $answers + ['store_unrequested' => 'ignored'])->assertOk()
+            ->assertJsonPath('checkout_details.fields', $answers)
+            ->assertJsonPath('checkout_details.prompt', 'Region?')->json();
         $this->postJson('/api/v1/orders', ['quote_id' => $quote['id'], 'client_key' => (string) Str::uuid()])
             ->assertCreated()->assertDontSee('invite@example.test');
         $order = Order::sole();

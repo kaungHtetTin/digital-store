@@ -19,6 +19,12 @@ class Order extends Model
     {
         $payload = $this->request_payload;
         $inputs = $payload['inputs'] ?? $payload['body'] ?? [];
+
+        return self::checkoutAnswers($inputs, $payload['procurement']['checkout_fields']['prompt'] ?? null);
+    }
+
+    public static function checkoutAnswers(array $inputs, ?string $prompt): array
+    {
         $details = collect($inputs)->only([
             'customer_email', 'customer_accounts', 'activation_identifier',
             'store_email', 'store_account', 'store_phone', 'store_additional',
@@ -26,7 +32,7 @@ class Order extends Model
 
         return [
             'fields' => $details,
-            'prompt' => $payload['procurement']['checkout_fields']['prompt'] ?? null,
+            'prompt' => $prompt,
         ];
     }
 

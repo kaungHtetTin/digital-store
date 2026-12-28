@@ -67,7 +67,9 @@ class Commerce
 
             $user->refresh();
 
-            return ['id' => $id, 'product_name' => $content['name'], 'quantity' => $inputs['quantity'], 'duration' => $product->provider_id === 'slot_chatgpt_business' ? $inputs['slot_months'].((int) $inputs['slot_months'] === 1 ? ' month' : ' months') : $content['duration'], 'total' => $total, 'expires_in' => 120, 'expires_at' => $expires->toIso8601String(), 'available' => $user->balance - $user->reserved];
+            $answers = Order::checkoutAnswers($inputs, $snapshot['checkout_fields']['prompt'] ?? null);
+
+            return ['id' => $id, 'product_name' => $content['name'], 'quantity' => $inputs['quantity'], 'duration' => $product->provider_id === 'slot_chatgpt_business' ? $inputs['slot_months'].((int) $inputs['slot_months'] === 1 ? ' month' : ' months') : $content['duration'], 'total' => $total, 'expires_in' => 120, 'expires_at' => $expires->toIso8601String(), 'available' => $user->balance - $user->reserved, ...($answers['fields'] ? ['checkout_details' => $answers] : [])];
         });
     }
 
