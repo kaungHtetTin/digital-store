@@ -156,6 +156,20 @@ class AdminController extends Controller
         ShopController::permit($r, ['super_admin', 'admin', 'catalog']);
         $d = $r->validate(['name' => 'required|string|max:150', 'description' => 'required|string|max:10000', 'category' => 'required|string|max:100', 'brand' => 'required|string|max:100', 'price' => 'required|integer|min:1|max:10000000', 'published' => 'required|boolean', 'featured' => 'required|boolean', 'subscribable' => 'required|boolean', 'renewal_method' => 'nullable|in:same_service,replacement,invitation', 'duration' => 'required|string|max:50']);
         $d += $r->validate(['slug' => ['sometimes', 'required', 'string', 'max:150', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'], 'sort_order' => 'sometimes|required|integer|min:0|max:10000']);
+        $d += $r->validate([
+            'checkout_fields' => 'sometimes|nullable|array:email,account,phone,additional,prompt',
+            'checkout_fields.email' => 'boolean',
+            'checkout_fields.account' => 'boolean',
+            'checkout_fields.phone' => 'boolean',
+            'checkout_fields.additional' => 'boolean',
+            'checkout_fields.prompt' => 'nullable|string|max:160',
+        ]);
+        if (isset($d['checkout_fields'])) {
+            if (empty($d['checkout_fields']['additional'])) {
+                unset($d['checkout_fields']['prompt']);
+            }
+            $d['checkout_fields'] = array_filter($d['checkout_fields']) ?: null;
+        }
         if (array_key_exists('sort_order', $d)) {
             $d['sort_order'] = (int) $d['sort_order'];
         }
@@ -278,6 +292,22 @@ class AdminController extends Controller
         });
 
         return ['ok' => true];
+    }
+
+    public function checkoutDetails(Request $request, Order $order)
+    {
+        ShopController::permit($request, ['super_admin', 'admin', 'finance']);
+        $payload = $order->request_payload;
+        $inputs = $payload['inputs'] ?? $payload['body'] ?? [];
+        $details = collect($inputs)->only([
+            'customer_email', 'customer_accounts', 'activation_identifier',
+            'store_email', 'store_account', 'store_phone', 'store_additional',
+        ])->all();
+
+        return response()->json([
+            'fields' => $details,
+            'prompt' => $payload['procurement']['checkout_fields']['prompt'] ?? null,
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function orderAction(Request $r, Order $order, Commerce $commerce, Provider $provider, Wallet $wallet)

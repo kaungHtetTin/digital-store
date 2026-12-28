@@ -45,6 +45,6 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
+        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'checkout_fields' => 'array', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
     }
 }

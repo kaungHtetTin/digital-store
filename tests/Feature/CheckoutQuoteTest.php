@@ -49,6 +49,41 @@ class CheckoutQuoteTest extends TestCase
         Queue::assertNotPushed(PurchaseOrder::class);
     }
 
+    public function test_store_answers_are_required_encrypted_and_only_visible_in_authorized_order_details(): void
+    {
+        $admin = User::where('role', 'super_admin')->firstOrFail();
+        $product = Product::firstOrFail();
+        $fields = ['email' => true, 'phone' => true, 'account' => true, 'additional' => true, 'prompt' => 'Region?'];
+        $edit = '/api/v1/admin/products/'.$product->id;
+        $this->actingAs($admin)->patchJson($edit, [...$product->toArray(), 'checkout_fields' => $fields])
+            ->assertOk()->assertJsonPath('checkout_fields.prompt', 'Region?');
+        $base = ['product_id' => $product->id, 'quantity' => 1];
+        $answers = ['store_email' => 'invite@example.test', 'store_phone' => '+95 912345678', 'store_account' => 'test-account', 'store_additional' => 'Yangon'];
+        $this->actingAs($this->customer())->postJson('/api/v1/checkout/quotes', $base)
+            ->assertUnprocessable()->assertJsonValidationErrors(array_keys($answers));
+        $this->postJson('/api/v1/checkout/quotes', [...$base, ...$answers, 'store_phone' => 'bad', 'store_email' => 'bad'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['store_phone', 'store_email']);
+        $quote = $this->postJson('/api/v1/checkout/quotes', $base + $answers)->assertOk()->json();
+        $this->postJson('/api/v1/orders', ['quote_id' => $quote['id'], 'client_key' => (string) Str::uuid()])
+            ->assertCreated()->assertDontSee('invite@example.test');
+        $order = Order::sole();
+        $this->assertStringNotContainsString('invite@example.test', $order->getRawOriginal('request_payload'));
+        $this->assertEmpty(array_intersect_key($order->request_payload['body'], $answers));
+        $product->update(['checkout_fields' => null]);
+        $url = '/api/v1/admin/orders/'.$order->id.'/checkout-details';
+        $this->getJson($url)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'catalog']))->getJson($url)->assertForbidden();
+        $this->actingAs($admin)->getJson($url)->assertOk()->assertExactJson(['fields' => $answers, 'prompt' => 'Region?']);
+    }
+
+    public function test_checkout_field_change_invalidates_pending_quotes(): void
+    {
+        $quote = $this->quote();
+        Product::firstOrFail()->update(['checkout_fields' => ['phone' => true]]);
+        $this->postJson('/api/v1/orders', ['quote_id' => $quote['id'], 'client_key' => (string) Str::uuid()])->assertUnprocessable();
+        $this->assertUnspent();
+    }
+
     public function test_quote_snapshots_are_encrypted_and_public_confirmation_fields_exclude_procurement_information(): void
     {
         $quote = $this->quote(2);

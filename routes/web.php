@@ -152,6 +152,7 @@ Route::prefix('api/v1')->middleware(['private-api', 'account-open'])->group(func
             Route::get('users/{userId}', [UserInspectionController::class, 'show']);
             Route::post('users/{userId}/auth-link', [StaffAuthLinkController::class, 'send'])->middleware('throttle:5,1,staff-auth-link:');
             Route::post('users/{user}/adjustment', [AdminController::class, 'adjustment']);
+            Route::get('orders/{order}/checkout-details', [AdminController::class, 'checkoutDetails']);
             Route::post('orders/{order}', [AdminController::class, 'orderAction']);
             Route::get('orders/{order}/cost-valuations', [CostValuationController::class, 'history']);
             Route::post('orders/{order}/cost-valuations', [CostValuationController::class, 'store'])->middleware('throttle:15,1,cost-valuation:');

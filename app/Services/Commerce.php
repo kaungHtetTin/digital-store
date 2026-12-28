@@ -29,7 +29,7 @@ class Commerce
             throw ValidationException::withMessages(['product' => 'Pricing is temporarily unavailable. Please try again later.']);
         }
 
-        return ['version' => 1, 'supplier_id' => app(Provider::class)->forProduct($product)->supplier()->id, 'provider_id' => $product->provider_id, 'product_type' => $product->type, 'currency' => $product->native_currency, 'native_amount' => $native, 'fx_rate' => $rate, 'fingerprint' => app(Provider::class)->forProduct($product)->fingerprint(), 'demo' => Settings::demo(), 'requirements' => $this->canonicalContract($product->requirements ?? []), 'duration' => $product->duration, 'plan' => app(SubscriptionBilling::class)->snapshot($product)];
+        return [...($product->checkout_fields ? ['checkout_fields' => $this->canonicalContract($product->checkout_fields)] : []), 'version' => 1, 'supplier_id' => app(Provider::class)->forProduct($product)->supplier()->id, 'provider_id' => $product->provider_id, 'product_type' => $product->type, 'currency' => $product->native_currency, 'native_amount' => $native, 'fx_rate' => $rate, 'fingerprint' => app(Provider::class)->forProduct($product)->fingerprint(), 'demo' => Settings::demo(), 'requirements' => $this->canonicalContract($product->requirements ?? []), 'duration' => $product->duration, 'plan' => app(SubscriptionBilling::class)->snapshot($product)];
     }
 
     private function canonicalContract(mixed $value): mixed
@@ -89,6 +89,19 @@ class Commerce
         }
         if ($req['activationIdentifier'] ?? false) {
             $rules['activation_identifier'] = 'required|string|max:500|not_regex:/[\x00-\x1f\x7f]/';
+        }
+        $fields = $product->checkout_fields;
+        if (! empty($fields['email']) && ! isset($rules['customer_email'])) {
+            $rules['store_email'] = 'required|string|email|max:254';
+        }
+        if (! empty($fields['account']) && ! isset($rules['customer_accounts'])) {
+            $rules['store_account'] = 'required|string|max:150|not_regex:/[\x00-\x1f\x7f]/';
+        }
+        if (! empty($fields['phone'])) {
+            $rules['store_phone'] = ['required', 'string', 'max:30', 'regex:/^\+?(?:[ ()-]*[0-9၀-၉]){6,15}[ )]*$/u'];
+        }
+        if (! empty($fields['additional'])) {
+            $rules['store_additional'] = 'required|string|max:1000';
         }
         $valid = validator($data, $rules)->validate();
         if (isset($valid['accept_purchase_terms'])) {
@@ -199,7 +212,9 @@ class Commerce
             if ($product->stock !== null && $quantity > $product->stock) {
                 throw ValidationException::withMessages(['quantity' => 'Requested quantity exceeds current stock.']);
             }
-            $payload = ['product_id' => $product->provider_id, ...$inputs];
+            // Keep store-only answers in the encrypted order, outside supplier requests.
+            $supplierInputs = array_filter($inputs, fn ($key) => ! str_starts_with($key, 'store_'), ARRAY_FILTER_USE_KEY);
+            $payload = ['product_id' => $product->provider_id, ...$supplierInputs];
             if (app(Provider::class)->forProduct($product)->supplier()->driver === 'bearai') {
                 $payload += ['max_unit_price' => $snapshot['native_amount'], 'purchase_terms' => $snapshot['requirements']['purchaseTerms'] ?? '', 'activation_url' => $snapshot['requirements']['activationUrl'] ?? ''];
             }

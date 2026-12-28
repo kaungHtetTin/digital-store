@@ -4,6 +4,21 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Email for this order':'ဤအော်ဒါအတွက် အီးမေးလ်',
+ 'Account ID':'အကောင့် ID',
+ 'Contact phone number':'ဆက်သွယ်ရန် ဖုန်းနံပါတ်',
+ 'Additional information':'အပိုအချက်အလက်',
+ 'Required at checkout':'ဝယ်ယူချိန်တွင် လိုအပ်သော အချက်အလက်များ',
+ 'Supplier required':'ပေးသွင်းသူက တောင်းထားသည်',
+ 'Question for the customer (optional)':'ဝယ်သူအတွက် မေးခွန်း (မဖြစ်မနေ ရေးရန်မလိုပါ)',
+ 'Never request passwords, OTPs or session data.':'စကားဝှက်၊ OTP နှင့် အကောင့်ဝင်ထားသည့် session အချက်အလက်များ မတောင်းပါနှင့်။',
+ 'Only share information needed for this order. Never enter passwords, OTPs or session data.':'အော်ဒါအတွက် လိုအပ်သည့်အချက်များသာ ဖြည့်ပါ။ စကားဝှက်၊ OTP နှင့် session အချက်အလက်များ မထည့်ပါနှင့်။',
+ 'Customer checkout details':'ဝယ်သူ ဖြည့်ထားသော အချက်အလက်များ',
+ 'Could not load checkout details. Reopen this order to retry.':'ဝယ်သူဖြည့်ထားသည့် အချက်အလက်များ မရရှိပါ။ အော်ဒါကို ပြန်ဖွင့်ပါ။',
+ 'Select the text and copy it manually.':'စာသားကို ရွေးပြီး ကိုယ်တိုင်ကူးယူပါ။',
+ 'Copied':'ကူးယူပြီးပါပြီ',
+ 'Copy':'ကူးယူရန်',
+ 'Activation identifier':'အသက်သွင်းရန် အကောင့်အချက်အလက်',
  'Premium apps, ':'ပရီမီယံအက်ပ်များ ',
  'local prices.':'ကျပ်ငွေဖြင့်',
  'Choose a plan and pay in MMK with your wallet.':'နှစ်သက်ရာအစီအစဉ်ကို ရွေးပြီး ပိုက်ဆံအိတ်နဲ့ ပေးချေနိုင်ပါတယ်။',

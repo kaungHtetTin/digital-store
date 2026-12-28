@@ -165,3 +165,11 @@
   .client-shell .stock-count {left:5px;top:5px;padding:2px 5px}
   .client-shell .wallet-cards {gap:8px}
 }
+
+.checkout-settings {display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.checkout-settings :is(h3,.field,.check-label) {margin:0}
+.checkout-settings h3 {font-size:15px}
+.checkout-settings small {color:var(--muted);line-height:1.65}
+.checkout-answer {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.checkout-answer+.checkout-answer {border-top:1px solid var(--border);padding-top:8px}
+.checkout-answer [dir] {white-space:pre-wrap;user-select:all}
