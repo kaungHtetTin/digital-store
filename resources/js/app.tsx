@@ -16,6 +16,7 @@ const Orders=React.lazy(()=>import('./order-history').then(module=>({default:mod
 const Admin=React.lazy(()=>import('./admin').then(module=>({default:module.Admin})).catch(()=>({default:()=> <div className="empty" role="alert"><h1><Tr>Unable to load this workspace</Tr></h1><p><Tr>Reconnect and reload to open the admin panel.</Tr></p><button className="button" onClick={()=>location.reload()}><Tr>Reload workspace</Tr></button></div>})));
 import '../css/app.css';
 import '../css/storefront.css';
+import '../css/compact.css';
 import {ensureLanguage,translate} from './i18n';
 import {EmailConfirmation} from './profile';
 import {PwaStatus} from './pwa';

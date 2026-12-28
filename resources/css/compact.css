@@ -1,0 +1,167 @@
+/* Shared spacing for both workspaces. */
+.app-shell .topbar {height:52px;padding-inline:16px;gap:10px}
+.app-shell .topbar-title {font-size:14px}
+.app-shell .topbar-actions {gap:5px}
+.app-shell .page-content:not(:has(>.chat-workspace)) {padding:14px 16px 20px}
+.app-shell .sidebar {padding:10px 8px}
+.app-shell .wordmark {margin:4px 8px 13px;gap:7px;font-size:21px}
+.app-shell .wordmark img {width:25px;height:25px}
+.app-shell .workspace-label {padding-inline:10px;margin-bottom:6px;font-size:10px}
+.app-shell .workspace-label.lower {margin-top:16px}
+.app-shell .language-picker {margin-block:4px 10px}
+.app-shell .sidebar nav {gap:2px}
+.app-shell .sidebar nav a {min-height:34px;padding:6px 10px;gap:9px;border-radius:9px;font-size:13px}
+.sidebar nav a>svg,.sidebar-bottom svg {width:17px;height:17px}
+.app-shell .sidebar-bottom {gap:2px;padding:10px 10px 0}
+.app-shell .sidebar-bottom>span {margin-top:5px}
+.client-shell .sidebar-promo {margin:14px 2px 10px;padding:11px;border-radius:12px}
+.client-shell .sidebar-promo p {margin:4px 0 9px}
+.app-shell .page-heading {margin-bottom:12px;gap:8px}
+.app-shell .page-heading h1,.client-shell .product-story h1 {font-size:clamp(19px,1.6vw,24px);margin-block:2px}
+.page-heading p,.app-shell .panel-heading p {margin-top:3px;line-height:1.55;font-size:13px}
+.app-shell .eyebrow {font-size:11px;margin-bottom:3px}
+.app-shell .panel,.auth-shell .auth-form {border-radius:12px}
+.app-shell .panel-heading {padding:10px 13px;gap:8px}
+.app-shell .subscription-card .panel-heading {padding:0 0 8px}
+.app-shell .panel-heading h2,.modal>header h2 {font-size:16px}
+.app-shell .footer {padding:12px 16px}
+.app-shell .button,.auth-shell .button,.modal .button {padding:6px 12px;gap:6px;border-radius:9px}
+.app-shell .button.small,.modal .button.small {padding:5px 10px}
+.app-shell :is(.form-panel,.payment-card,.product-story,.checkout-panel,.metric-definitions,.prose) {padding:15px}
+.form-panel>h2,.modal-body>h2 {margin-bottom:10px}
+.field {margin-bottom:9px;gap:4px}
+.field>small {margin:0}
+.form-grid,.card-actions {gap:8px}
+.form-grid .field {min-width:0}
+.modal>header {padding:8px 14px}
+.modal-body {padding:14px}
+.modal-body .summary-line,.checkout-panel .summary-line {padding-block:7px}
+.info-box {padding:10px 12px;margin-block:10px;gap:8px}
+.app-shell :is(.report-filters,.history-filters,.pagination) {padding:9px 12px;gap:8px}
+.report-filter-fields {gap:8px}
+.report-filter-fields>label {gap:3px}
+.report-filter-scroll {padding-bottom:4px}
+.app-shell :is(th,td) {padding:7px 10px;line-height:1.45}
+.app-shell td small {margin-top:2px}
+.app-shell .table-product {gap:8px}
+.app-shell .table-product .product-icon {width:30px;height:30px;border-radius:8px}
+.app-shell .badge {padding:3px 7px;line-height:1.5}
+.app-shell .empty {padding:24px 12px}
+.app-shell .proof-image {max-height:240px;margin-block:9px;object-fit:contain}
+.auth-shell .auth-header {padding-block:12px}
+.auth-shell .auth-main {padding-block:16px}
+.auth-shell:not(.staff-auth-shell) .auth-intro {padding:32px}
+.auth-shell .auth-form {padding:18px}
+.auth-shell .auth-form>p {margin:5px 0 12px}
+.auth-shell .auth-footer {padding-block:12px}
+
+/* Staff queues and reports */
+.admin-shell .overview-period,.admin-shell .admin-stats,.admin-shell .admin-overview-grid {margin-bottom:12px;gap:10px}
+.admin-shell .metric {padding:12px}
+.admin-shell .metric>div {gap:7px}
+.admin-shell .metric h2 {font-size:clamp(18px,1.6vw,24px);margin:7px 0 3px;overflow-wrap:anywhere}
+.app-shell .stat-icon {width:30px;height:30px;flex-shrink:0;border-radius:9px}
+.app-shell .stat-icon svg {width:17px;height:17px}
+.admin-overview-grid .info-box {margin:8px 12px 12px}
+.admin-shell .metric-definitions dl {gap:10px;margin-block:8px}
+.admin-shell .metric-definitions dd {margin-top:2px;line-height:1.55}
+.admin-shell :is(.report-meta,.report-notes,.catalog-sync-toolbar) {padding:10px 13px}
+.admin-shell .catalog-sync-summary {padding:0 13px 12px}
+.admin-shell .catalog-margin-summary {line-height:1.5}
+.admin-shell .catalog-margin-column {min-width:245px}
+
+/* Customer catalog and account */
+.client-shell .store-cover {min-height:124px;border-radius:16px}
+.cover-copy {padding:18px 3%}
+.cover-copy h1 {font-size:clamp(25px,2.15vw,34px);margin:4px 0}
+.cover-copy p {font-size:14px}
+.cover-art {width:38%}
+.cover-art img:nth-of-type(1) {max-width:64px}
+.cover-art img:nth-of-type(2) {max-width:78px;top:21%}
+.cover-art img:nth-of-type(3) {max-width:48px}
+.cover-art img:nth-of-type(4) {max-width:38px}
+.client-shell .catalog {margin-top:14px}
+.shop-tools,.shop-browse {gap:9px}
+.shop-tools h2 {font-size:20px}
+.shop-browse {margin:10px 0}
+.client-shell .category-tabs button {padding:5px 11px;min-height:34px;font-size:12px}
+.client-shell .results-row {gap:8px}
+.client-shell .results-row select {min-height:34px}
+.client-shell .catalog-search,.client-shell .filter-toggle {height:36px;min-height:36px;padding-inline:11px;border-radius:10px}
+#shop-filters {margin-top:9px;padding:11px;border-radius:12px}
+.client-shell .product-grid {gap:11px}
+.client-shell .product-grid .product-card {border-radius:13px}
+.client-shell .product-card-art {height:clamp(88px,7vw,110px)}
+.client-shell .product-card-art>.brand-logo {width:54px}
+.client-shell .product-grid .product-card h3 {margin:9px 11px 7px;font-size:14px;line-height:1.45}
+.client-shell .product-card .product-card-bottom {padding:0 11px 10px}
+.client-shell .product-card .product-card-bottom strong {font-size:17px}
+.client-shell .product-card .product-card-bottom small {font-size:11px}
+.client-shell .product-card .card-open {width:32px;height:32px;border-radius:9px}
+.client-shell .help-banner {padding:14px;margin-top:16px;gap:10px}
+.client-shell .product-detail,.client-shell .wallet-cards {gap:12px}
+.client-shell .product-visual {height:clamp(118px,13vw,180px);margin-bottom:16px}
+.client-shell .wallet-cards {margin-bottom:14px}
+.client-shell :is(.wallet-stat,.wallet-card) {padding:15px}
+.client-shell .wallet-stat>small,.client-shell .wallet-stat p {margin-top:6px}
+.client-shell .wallet-card>span {margin-bottom:12px}
+.client-shell .wallet-card>strong {font-size:24px;margin:3px 0 12px}
+.client-shell .topup-amounts {gap:4px}
+:lang(my) :is(.page-heading h1,.product-story h1,.cover-copy h1,.product-grid .product-card h3,.field>span,td,th) {line-height:1.7}
+
+@media(min-width:1024px) {
+  .app-shell .sidebar {width:208px}
+  .app-shell .main-shell {margin-left:208px;width:calc(100% - 208px)}
+  .app-shell .sidebar-bottom :is(a,button),.app-shell td .text-button {min-height:30px}
+  .app-shell .icon-button:not(.mobile-menu,.send-button) {width:34px;min-width:34px;height:34px}
+  .app-shell td .button,.app-shell td .button.small {min-height:30px;padding:4px 9px}
+  .app-shell .report-filter-actions {padding-top:21px}
+  .client-shell .checkout-panel {top:66px}
+  .client-shell .product-grid {grid-template-columns:repeat(auto-fill,minmax(194px,1fr))}
+  .client-shell .catalog-filters :is(input,select,.button) {min-height:34px}
+}
+@media(max-width:1023px) {
+  .app-shell .sidebar nav a {min-height:42px}
+  .app-shell .topbar {height:54px;padding-inline:12px}
+  .app-shell .page-content:not(:has(>.chat-workspace)) {padding:12px}
+  .app-shell .report-filter-actions {padding-top:0}
+  .client-shell .catalog-search,.client-shell .filter-toggle {min-height:42px}
+  .client-shell .category-tabs button {min-height:38px}
+  .client-shell .bottom-nav {padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+}
+@media(max-width:767px) {
+  .app-shell .page-content:not(:has(>.chat-workspace)) {padding:10px}
+  .app-shell .topbar {padding-inline:9px;gap:4px}
+  .app-shell .page-heading {margin-bottom:9px}
+  .app-shell .panel-heading,.app-shell :is(.report-filters,.history-filters,.pagination) {padding:8px 10px}
+  .app-shell :is(.form-panel,.payment-card,.product-story,.checkout-panel,.metric-definitions,.prose,.wallet-stat,.wallet-card) {padding:12px}
+  .app-shell .metric {padding:10px}
+  .admin-shell .admin-stats {gap:8px}
+  .admin-shell .metric>div {flex-direction:row;align-items:center;gap:5px}
+  .admin-shell .metric h2 {font-size:17px;margin-top:5px}
+  .app-shell :is(th,td) {padding:7px 8px}
+  .modal-body,.auth-shell .auth-form {padding:12px}
+  .modal>header {padding:5px 12px}
+  .client-shell .store-cover {min-height:106px;border-radius:13px}
+  .cover-copy {padding:12px 14px;max-width:68%}
+  .cover-copy h1 {font-size:clamp(19px,5vw,24px);margin:0 0 4px}
+  .cover-copy p {font-size:12px;line-height:1.45}
+  .cover-art {width:32%}
+  .cover-art img:nth-of-type(1) {max-width:42px;top:8%}
+  .cover-art img:nth-of-type(2) {max-width:48px;top:31%}
+  .cover-art img:nth-of-type(3) {max-width:34px;top:60%}
+  .client-shell .catalog {margin-top:9px}
+  .shop-browse {gap:0;margin:6px 0}
+  .client-shell .category-tabs {gap:5px}
+  .client-shell .category-tabs button {padding:5px 9px}
+  .client-shell .product-grid {gap:8px}
+  .client-shell .product-card-art {height:clamp(72px,20vw,94px)}
+  .client-shell .product-card-art>.brand-logo {width:clamp(42px,12vw,52px)}
+  .client-shell .product-grid .product-card h3 {margin:7px 8px 5px;font-size:13px}
+  .client-shell .product-card .product-card-bottom {padding:0 8px 8px}
+  .client-shell .product-card .product-card-bottom strong {font-size:clamp(14px,3.8vw,16px)}
+  .client-shell .product-card .product-card-bottom small {font-size:10px}
+  .client-shell .product-card .card-open {width:29px;height:29px;min-width:29px}
+  .client-shell .stock-count {left:5px;top:5px;padding:2px 5px}
+  .client-shell .wallet-cards {gap:8px}
+}
