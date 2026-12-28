@@ -591,8 +591,8 @@ input:is([type=checkbox],[type=radio]) {width:16px;height:16px;min-height:16px;p
     background:radial-gradient(circle at 1px 1px,#ffffff20 1px,transparent 1.3px) 0 0/13px 13px,
       linear-gradient(135deg,color-mix(in srgb,var(--tone),white 26%),var(--tone) 60%,color-mix(in srgb,var(--tone),black 23%));
   }
-  .mobile-product-art>img {width:100%;height:100%;position:absolute;object-fit:contain;background:var(--alt)}
-  .mobile-product-art>svg {box-sizing:content-box;padding:9px;border-radius:16px;background:white;color:var(--tone);box-shadow:0 4px 12px #10153026}
+  .mobile-product-art>.product-upload {width:100%;height:100%;position:absolute;object-fit:contain;background:var(--alt)}
+  .mobile-product-art>.brand-logo {width:clamp(52px,15vw,72px);aspect-ratio:1;object-fit:contain;border-radius:24%;box-shadow:0 4px 12px #10153026}
   .stock-count {position:absolute;left:6px;top:6px;display:flex;align-items:center;gap:3px;padding:3px 6px;background:#0b1537b8;color:white;border-radius:20px;font-size:11px;font-weight:700;line-height:1.35}
   .stock-count[data-empty=true] {background:#a52035}
   .stock-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
