@@ -5,7 +5,7 @@ import {UploadProgress} from './upload-progress';
 import {PaymentMethodSummary} from './payment-method-summary';
 import React,{useEffect,useState} from 'react';
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
-import {Sparkles,Search,SlidersHorizontal,ShieldCheck,Clock,LifeBuoy,Plus,Wallet,ChevronRight,Check,Repeat2,ShoppingBag,UploadCloud,Eye,Download,Copy,LockKeyhole,Mail,User,CheckCircle2,MessageCircle,Palette,BookOpen,Grid2X2,Zap,Layers,Infinity as InfinityIcon} from 'lucide-react';
+import {Package,Clapperboard,Headphones,GraduationCap,Sparkles,Search,SlidersHorizontal,ShieldCheck,Clock,LifeBuoy,Plus,Wallet,ChevronRight,Check,Repeat2,ShoppingBag,UploadCloud,Eye,Download,Copy,LockKeyhole,Mail,User,CheckCircle2,MessageCircle,Palette,BookOpen,Grid2X2,Zap,Layers,Infinity as InfinityIcon} from 'lucide-react';
 import {WalletHistory} from './history';
 import {ContextChatLink} from './chat';
 import {Pagination} from './operations';
@@ -13,6 +13,24 @@ import {FormValidation,Action,ApiError,api,Badge,date,Empty,Field,mmk,Modal,Row,
 
 export function ProductIcon({product,large=false}:{product:Row,large?:boolean}){const name=product.brand;if(product.image_url)return <span aria-hidden="true" className={'product-icon '+(large?'large':'')}><img src={product.image_url} alt=""/></span>;return <span aria-hidden="true" className={'product-icon '+(large?'large':'')} style={{'--product-color':product.color} as React.CSSProperties}>{name==='ChatGPT'?<InfinityIcon/>:name==='Gemini'?<Sparkles/>:name==='Canva'?<span className="canva"><Tr>C</Tr></span>:name==='Claude'?<span className="claude"><Tr>✳</Tr></span>:name==='Notion'?<span className="notion"><Tr>N</Tr></span>:name==='Grammarly'?<span><Tr>G</Tr></span>:name==='CapCut'?<Layers/>:<Zap/>}</span>}
 export function PageHeading({eyebrow,title,description,action}:{eyebrow?:string,title:string,description:string,action?:React.ReactNode}){const {t}=useApp();return <div className="page-heading"><div>{eyebrow&&<span className="eyebrow">{t(eyebrow)}</span>}<h1>{t(title)}</h1><p>{t(description)}</p></div>{action}</div>}
+function MobileProductArt({product}:{product:Row}){
+ const {t}=useApp();
+ const name=product.name+' '+product.brand;
+ const [Icon,tone]=/capcut/i.test(name)?[Clapperboard,'#5159cd'] as const
+  :/chat\s*gpt|^go /i.test(name)?[InfinityIcon,'#087d73'] as const
+  :/duolingo/i.test(name)?[GraduationCap,'#418421'] as const
+  :/spotify/i.test(name)?[Headphones,'#147448'] as const
+  :/vpn/i.test(name)?[ShieldCheck,'#2465bc'] as const
+  :/canva/i.test(name)?[Palette,'#1678aa'] as const
+  :[Sparkles,'#ac4279'] as const;
+ return <div className="mobile-product-art" style={{'--tone':tone} as React.CSSProperties}>
+  {product.image_url?<img src={product.image_url} alt=""/>:<Icon size={36} strokeWidth={1.7} aria-hidden="true"/>}
+  {product.stock!=null&&<span className="stock-count" data-empty={product.stock<=0}>
+   <Package size={13} aria-hidden="true"/><span className="stock-label">{t(product.stock>0?'Available':'Currently unavailable')}</span>{Math.max(0,product.stock)}
+  </span>}
+ </div>;
+}
+
 export function Store(){
  const {boot,t}=useApp(),[params,setParams]=useSearchParams();
  const search=params.get('q')??'',category=params.get('category')??'All products',brand=params.get('brand')??'',minimum=params.get('min')??'',maximum=params.get('max')??'';
@@ -45,7 +63,7 @@ export function Store(){
   <label><Tr>Maximum price (MMK)</Tr><input type="text" inputMode="numeric" value={maximum} aria-invalid={!!priceError} aria-describedby="catalog-price-help" onChange={e=>setFilter('max',e.target.value)}/></label>
   <button className="button secondary small" onClick={resetFilters}><Tr>Reset filters</Tr></button>
  </div><p id="catalog-price-help" className={priceError?'catalog-price-help form-error':'catalog-price-help'} role={priceError?'alert':undefined}>{t(priceError||'Price filters use the displayed starting price for products with multiple durations.')}</p>
- <div className="results-row"><span role="status">{products.length}<Tr> products to explore</Tr></span><label><Tr>Sort by </Tr><select aria-label={t('Sort products')} value={sort} onChange={e=>setFilter('sort',e.target.value)}><option value="featured"><Tr>Recommended</Tr></option><option value="name"><Tr>Name: A to Z</Tr></option><option value="low"><Tr>Price: low to high</Tr></option><option value="high"><Tr>Price: high to low</Tr></option></select></label></div><div className="product-grid">{products.map((p:Row)=><Link className="product-card" key={p.id} to={'/products/'+p.slug}><div className="product-card-top"><ProductIcon product={p}/>{p.featured?<span className="popular"><Sparkles size={12}/><Tr>Popular pick</Tr></span>:<span className="category-mini">{(p.category_label??p.category).split(' & ')[0]}</span>}</div><h3>{p.name}</h3><span className="product-duration">{p.retail_summary.uses_variants?<Tr>{'Multiple duration options'}</Tr>:t('{duration} access',{duration:p.duration})} {p.subscribable&&t('· Monthly renewal available')}</span><p>{p.description}</p><div className="product-tags"><span><Check size={13}/>{p.type==='account'?<Tr>{'Account delivery'}</Tr>:p.type==='slot'?<Tr>{'Email invitation'}</Tr>:p.type==='digital_item'?<Tr>{'Supplier fulfillment'}</Tr>:<Tr>{'Account upgrade'}</Tr>}</span><span>{p.stock===null||p.stock===undefined?<Tr>{'Check availability'}</Tr>:p.stock<=0?<Tr>{'Currently unavailable'}</Tr>:<Tr>{'Available'}</Tr>}</span></div><div className="product-card-bottom"><div><small>{p.retail_summary.uses_variants?<Tr>{'Starting from'}</Tr>:<Tr>{'Retail price'}</Tr>}</small><strong>{p.retail_summary.price===null?<Tr>{'Price unavailable'}</Tr>:new Intl.NumberFormat().format(p.retail_summary.price)} {p.retail_summary.price!==null&&<span><Tr>MMK</Tr></span>}</strong><small><Tr>/ </Tr>{p.retail_summary.duration}</small></div><span className="card-open"><Plus size={20}/></span></div></Link>)}</div>{products.length===0&&<Empty title="No matching tools" text="Try another search or reset your filters."/>}</section>
+ <div className="results-row"><span role="status">{products.length}<Tr> products to explore</Tr></span><label><Tr>Sort by </Tr><select aria-label={t('Sort products')} value={sort} onChange={e=>setFilter('sort',e.target.value)}><option value="featured"><Tr>Recommended</Tr></option><option value="name"><Tr>Name: A to Z</Tr></option><option value="low"><Tr>Price: low to high</Tr></option><option value="high"><Tr>Price: high to low</Tr></option></select></label></div><div className="product-grid">{products.map((p:Row)=><Link className="product-card" key={p.id} to={'/products/'+p.slug}><MobileProductArt product={p}/><div className="product-card-top"><ProductIcon product={p}/>{p.featured?<span className="popular"><Sparkles size={12}/><Tr>Popular pick</Tr></span>:<span className="category-mini">{(p.category_label??p.category).split(' & ')[0]}</span>}</div><h3>{p.name}</h3><span className="product-duration">{p.retail_summary.uses_variants?<Tr>{'Multiple duration options'}</Tr>:t('{duration} access',{duration:p.duration})} {p.subscribable&&t('· Monthly renewal available')}</span><p>{p.description}</p><div className="product-tags"><span><Check size={13}/>{p.type==='account'?<Tr>{'Account delivery'}</Tr>:p.type==='slot'?<Tr>{'Email invitation'}</Tr>:p.type==='digital_item'?<Tr>{'Supplier fulfillment'}</Tr>:<Tr>{'Account upgrade'}</Tr>}</span><span>{p.stock===null||p.stock===undefined?<Tr>{'Check availability'}</Tr>:p.stock<=0?<Tr>{'Currently unavailable'}</Tr>:<Tr>{'Available'}</Tr>}</span></div><div className="product-card-bottom"><div><small>{p.retail_summary.uses_variants?<Tr>{'Starting from'}</Tr>:<Tr>{'Retail price'}</Tr>}</small><strong>{p.retail_summary.price===null?<Tr>{'Price unavailable'}</Tr>:new Intl.NumberFormat().format(p.retail_summary.price)} {p.retail_summary.price!==null&&<span><Tr>MMK</Tr></span>}</strong><small><Tr>/ </Tr>{p.retail_summary.duration}</small></div><span className="card-open"><Plus size={20}/></span></div></Link>)}</div>{products.length===0&&<Empty title="No matching tools" text="Try another search or reset your filters."/>}</section>
  <section className="help-banner"><span className="help-banner-icon"><LifeBuoy size={27}/></span><div><h3><Tr>A little guidance goes a long way.</Tr></h3><p><Tr>Not sure which tool is right for you? Let’s find your perfect fit.</Tr></p></div><Link className="button secondary" to="/chat"><Tr>Let’s talk </Tr><MessageCircle size={17}/></Link></section></>
 }
 export function ProductPage(){
