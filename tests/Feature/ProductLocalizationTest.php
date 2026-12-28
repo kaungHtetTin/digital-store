@@ -65,6 +65,18 @@ class ProductLocalizationTest extends TestCase
         $this->actingAs($customer->fresh())->getJson('/api/v1/bootstrap')->assertJsonPath('products.0.name', $product->name);
     }
 
+    public function test_storefront_shows_the_myanmar_description_in_both_languages(): void
+    {
+        $product = Product::firstOrFail();
+        $product->update(['description' => 'Default description', 'translations' => ['my' => ['description' => 'မြန်မာဖော်ပြချက်']]]);
+
+        foreach (['en', 'my'] as $locale) {
+            $response = $this->getJson('/api/v1/bootstrap?locale='.$locale)->assertOk();
+            $row = collect($response->json('products'))->firstWhere('id', $product->id);
+            $this->assertSame('မြန်မာဖော်ပြချက်', $row['description']);
+        }
+    }
+
     public static function invalidTranslations(): array
     {
         return [

@@ -14,7 +14,8 @@ class Product extends Model
 
     public function localizedContent(string $locale): array
     {
-        $translated = $locale === 'my' ? ($this->translations['my'] ?? []) : [];
+        $myanmar = $this->translations['my'] ?? [];
+        $translated = $locale === 'my' ? $myanmar : ['description' => $myanmar['description'] ?? null];
 
         return collect(['name', 'description', 'duration'])->mapWithKeys(fn (string $field): array => [$field => is_string($translated[$field] ?? null) && trim($translated[$field]) !== '' ? $translated[$field] : $this->{$field}])->all();
     }
