@@ -100,17 +100,30 @@ class AdminController extends Controller
         $d = $r->validate(['status' => 'required|in:approved,rejected', 'reason' => 'required_if:status,rejected|nullable|string|max:1000', 'private_review_note' => 'nullable|string|max:2000']);
 
         return DB::transaction(function () use ($r, $topup, $wallet, $d) {
-            $topup->refresh();
+            $topup = Topup::query()->lockForUpdate()->findOrFail($topup->id);
             $topup->makeVisible('private_review_note');
             if ($topup->status === $d['status']) {
                 return $topup;
             }
             abort_unless($topup->status === 'pending', 409, 'This request has already been reviewed.');
+            $audit = ['private_note_recorded' => isset($d['private_review_note']) && $d['private_review_note'] !== ''];
+            if ($d['status'] === 'approved' && $r->has('amount')) {
+                $minimum = max(1, (int) ($topup->method_snapshot['minimum'] ?? 1));
+                $maximum = min(10000000, (int) ($topup->method_snapshot['maximum'] ?? 10000000));
+                $validated = $r->validate(['amount' => ['bail', 'required', 'integer:strict', "between:{$minimum},{$maximum}"]]);
+                $approvedAmount = (int) $validated['amount'];
+                if ($approvedAmount !== $topup->amount) {
+                    $topup->submitted_amount = $topup->amount;
+                    $topup->amount = $approvedAmount;
+                    $audit['submitted_amount'] = $topup->submitted_amount;
+                    $audit['approved_amount'] = $approvedAmount;
+                }
+            }
             $topup->update(['status' => $d['status'], 'reason' => $d['reason'] ?? null, 'private_review_note' => $d['private_review_note'] ?? null, 'reviewer_id' => $r->user()->id, 'reviewed_at' => now()]);
             if ($d['status'] === 'approved') {
                 $wallet->post($topup->user, 'topup:'.$topup->id, 'topup', $topup->amount, $topup->reference, 'Approved wallet top-up', $topup->amount, 0, 'payment_clearing:'.$topup->payment_method_id, 'wallet:'.$topup->user_id.':available');
             }
-            Settings::audit('topup.'.$d['status'], $topup->reference, ['private_note_recorded' => isset($d['private_review_note']) && $d['private_review_note'] !== '']);
+            Settings::audit('topup.'.$d['status'], $topup->reference, $audit);
             if ($d['status'] === 'approved') {
                 CheckRenewals::dispatch()->beforeCommit();
             }

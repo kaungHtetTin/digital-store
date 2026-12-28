@@ -23,7 +23,7 @@ class Topup extends Model
 
     protected function casts(): array
     {
-        return ['method_snapshot' => 'array', 'amount' => 'integer', 'private_review_note' => 'encrypted'];
+        return ['method_snapshot' => 'array', 'amount' => 'integer', 'submitted_amount' => 'integer', 'private_review_note' => 'encrypted'];
     }
 
     public function user()

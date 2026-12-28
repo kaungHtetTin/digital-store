@@ -132,7 +132,7 @@ class ShopController extends Controller
         $d['transfer_reference'] = trim($d['transfer_reference'] ?? '');
         $d['transferred_at'] = $d['transferred_at'] ?? null;
         $hash = hash_file('sha256', $r->file('proof')->getRealPath());
-        $matches = fn (Topup $old): bool => $old->amount === $d['amount'] && $old->payment_method_id === $d['payment_method_id'] && $old->transfer_reference === $d['transfer_reference'] && $old->proof_hash === $hash && $old->payer === $d['payer']
+        $matches = fn (Topup $old): bool => ($old->submitted_amount ?? $old->amount) === $d['amount'] && $old->payment_method_id === $d['payment_method_id'] && $old->transfer_reference === $d['transfer_reference'] && $old->proof_hash === $hash && $old->payer === $d['payer']
             && ($old->transferred_at === null ? $d['transferred_at'] === null : ($d['transferred_at'] !== null && strtotime($old->transferred_at) === strtotime($d['transferred_at'])));
         if ($old = Topup::where('user_id', $r->user()->id)->where('client_key', $d['client_key'])->first()) {
             abort_unless($matches($old), 409, 'This request key was already used for a different top-up.');

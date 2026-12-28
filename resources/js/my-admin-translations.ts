@@ -1,4 +1,8 @@
 export const adminTranslations:Record<string,string>={
+ 'Submitted amount':'တင်ပြထားသော ငွေပမာဏ',
+ 'Amount to credit (MMK)':'ပိုက်ဆံအိတ်ထဲ ထည့်ပေးမည့်ငွေ (ကျပ်)',
+ 'Allowed range: {min} – {max}':'ခွင့်ပြုငွေပမာဏ {min} မှ {max} အထိ',
+ 'Enter a whole amount within the allowed range.':'သတ်မှတ်ပမာဏအတွင်း ကျပ်ငွေကို ကိန်းပြည့်ဖြင့် ထည့်ပါ။',
  'Platform activity and updates that need your attention.':'သင့်အာရုံစိုက်မှု လိုအပ်သော ပလက်ဖောင်း၏ လုပ်ဆောင်မှုများနှင့် အသိပေးချက်များ။',
  'Message to customer / rejection reason':'ဝယ်သူထံ ပြသမည့်စာ / ငြင်းပယ်ရသည့်အကြောင်းရင်း',
  'Message to customer':'ဝယ်သူထံ ပြသမည့်စာ',

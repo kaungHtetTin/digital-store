@@ -138,6 +138,49 @@ class TopupLifecycleTest extends TestCase
         $this->actingAs($customer)->getJson('/api/v1/account/history?type=topups&status=canceled')->assertOk()->assertJsonPath('data.0.id', $topup->id)->assertJsonPath('data.0.amount', 20000);
     }
 
+    public function test_corrected_approval_credits_once_and_preserves_the_original_submission(): void
+    {
+        $customer = User::factory()->create();
+        $payload = ['payment_method_id' => DB::table('payment_methods')->value('id'), 'amount' => 20000, 'payer' => 'Top-up customer', 'client_key' => (string) Str::uuid(), 'proof' => UploadedFile::fake()->image('proof.png')];
+        $id = $this->actingAs($customer)->postJson('/api/v1/topups', $payload)->assertCreated()->json('id');
+        $path = '/api/v1/admin/topups/'.$id.'/review';
+        $this->postJson($path, ['status' => 'approved', 'amount' => 25000])->assertForbidden();
+        $this->actingAs($this->administrator())->postJson($path, ['status' => 'approved', 'amount' => 25000])
+            ->assertOk()->assertJsonPath('submitted_amount', 20000)->assertJsonPath('amount', 25000);
+        $this->postJson($path, ['status' => 'approved', 'amount' => 30000])->assertOk()->assertJsonPath('amount', 25000);
+
+        $this->assertSame(25000, $customer->fresh()->balance);
+        $journal = DB::table('journals')->where('event_key', 'topup:'.$id)->sole();
+        $this->assertSame(25000, $journal->amount);
+        $this->assertDatabaseHas('journal_entries', ['journal_id' => $journal->id, 'credit' => 25000]);
+        $this->assertDatabaseHas('journal_entries', ['journal_id' => $journal->id, 'debit' => 25000]);
+        $audit = DB::table('audit_logs')->where('action', 'topup.approved')->sole();
+        $this->assertSame(['private_note_recorded' => false, 'submitted_amount' => 20000, 'approved_amount' => 25000], json_decode($audit->details, true));
+        $this->assertStringContainsString('25,000 MMK', DB::table('shop_notifications')->where('event_key', 'topup:'.$id)->value('body'));
+        $this->actingAs($customer)->postJson('/api/v1/topups', $payload)->assertOk()->assertJsonPath('id', $id);
+        $this->postJson('/api/v1/topups', [...$payload, 'amount' => 25000])->assertConflict();
+        $this->getJson('/api/v1/account/history?type=topups')->assertJsonPath('data.0.amount', 25000);
+        Queue::assertPushed(CheckRenewals::class, 1);
+    }
+
+    public function test_review_enforces_snapshot_limits_and_never_changes_amount_on_rejection(): void
+    {
+        $customer = User::factory()->create();
+        DB::table('payment_methods')->update(['minimum' => 5000, 'maximum' => 40000]);
+        $topup = $this->submit($customer);
+        DB::table('payment_methods')->update(['minimum' => 1, 'maximum' => 10000000]);
+        $path = '/api/v1/admin/topups/'.$topup->id.'/review';
+        $this->actingAs($this->administrator());
+        foreach ([null, '', true, 0, -1, 4999, 40001, 5000.5, 'invalid'] as $amount) {
+            $this->postJson($path, ['status' => 'approved', 'amount' => $amount])->assertUnprocessable()->assertJsonValidationErrors('amount');
+        }
+        $this->assertSame('pending', $topup->fresh()->status);
+        $this->postJson($path, ['status' => 'rejected', 'reason' => 'Not received', 'amount' => 10000])->assertOk()->assertJsonPath('amount', 20000);
+        $this->assertNull($topup->fresh()->submitted_amount);
+        $this->assertSame(0, $customer->fresh()->balance);
+        $this->assertDatabaseMissing('journals', ['event_key' => 'topup:'.$topup->id]);
+    }
+
     public function test_approved_amount_payment_snapshot_and_review_evidence_survive_archive_and_changed_retries(): void
     {
         $customer = User::factory()->create();
