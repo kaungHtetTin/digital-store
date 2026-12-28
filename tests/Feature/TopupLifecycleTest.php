@@ -159,7 +159,7 @@ class TopupLifecycleTest extends TestCase
         $this->assertStringContainsString('25,000 MMK', DB::table('shop_notifications')->where('event_key', 'topup:'.$id)->value('body'));
         $this->actingAs($customer)->postJson('/api/v1/topups', $payload)->assertOk()->assertJsonPath('id', $id);
         $this->postJson('/api/v1/topups', [...$payload, 'amount' => 25000])->assertConflict();
-        $this->getJson('/api/v1/account/history?type=topups')->assertJsonPath('data.0.amount', 25000);
+        $this->getJson('/api/v1/account/history?type=topups')->assertJsonPath('data.0.amount', 25000)->assertJsonPath('data.0.submitted_amount', 20000)->assertJsonMissingPath('data.0.private_review_note');
         Queue::assertPushed(CheckRenewals::class, 1);
     }
 

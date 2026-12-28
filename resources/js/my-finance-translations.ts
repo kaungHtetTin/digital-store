@@ -1,4 +1,5 @@
 export const financeTranslations:Record<string,string>={
+ 'Approved amount':'အတည်ပြုထားသော ငွေပမာဏ',
  'Withdrawals':'ငွေထုတ်ယူမှုများ',
  'Withdraw funds':'ငွေထုတ်ယူရန်',
  'Withdrawal requests':'ငွေထုတ်ယူရန် တောင်းဆိုချက်များ',

@@ -148,3 +148,12 @@
   :lang(my) .cover-copy h1 {font-size:clamp(17px,5.3vw,21px)}
   :lang(my) .cover-copy p {font-size:11px;line-height:1.85}
 }
+
+.client-shell .topup-amounts {display:grid;gap:8px;font-variant-numeric:tabular-nums}
+.client-shell .topup-amounts small {margin:0 0 2px;white-space:nowrap;line-height:1.65}
+.client-shell .topup-amounts strong {color:var(--green);font-size:15px}
+@media(max-width:767px) {
+  .client-shell .topup-history :is(td,th) {padding:12px 10px}
+  .client-shell .topup-history td:first-child {white-space:normal;overflow-wrap:anywhere;min-width:100px;max-width:130px}
+  .client-shell .topup-amounts small {white-space:normal;min-width:126px}
+}
