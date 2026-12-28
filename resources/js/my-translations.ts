@@ -13,6 +13,7 @@ const storefront:Record<string,string>={
  'Question for the customer (optional)':'ဝယ်သူအတွက် မေးခွန်း (မဖြစ်မနေ ရေးရန်မလိုပါ)',
  'Never request passwords, OTPs or session data.':'စကားဝှက်၊ OTP နှင့် အကောင့်ဝင်ထားသည့် session အချက်အလက်များ မတောင်းပါနှင့်။',
  'Only share information needed for this order. Never enter passwords, OTPs or session data.':'အော်ဒါအတွက် လိုအပ်သည့်အချက်များသာ ဖြည့်ပါ။ စကားဝှက်၊ OTP နှင့် session အချက်အလက်များ မထည့်ပါနှင့်။',
+ 'Your checkout details':'ဝယ်ယူစဉ် သင်ဖြည့်ခဲ့သော အချက်အလက်များ',
  'Customer checkout details':'ဝယ်သူ ဖြည့်ထားသော အချက်အလက်များ',
  'Could not load checkout details. Reopen this order to retry.':'ဝယ်သူဖြည့်ထားသည့် အချက်အလက်များ မရရှိပါ။ အော်ဒါကို ပြန်ဖွင့်ပါ။',
  'Select the text and copy it manually.':'စာသားကို ရွေးပြီး ကိုယ်တိုင်ကူးယူပါ။',

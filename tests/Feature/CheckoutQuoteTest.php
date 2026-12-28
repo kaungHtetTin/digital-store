@@ -58,7 +58,7 @@ class CheckoutQuoteTest extends TestCase
         $this->actingAs($admin)->patchJson($edit, [...$product->toArray(), 'checkout_fields' => $fields])
             ->assertOk()->assertJsonPath('checkout_fields.prompt', 'Region?');
         $base = ['product_id' => $product->id, 'quantity' => 1];
-        $answers = ['store_email' => 'invite@example.test', 'store_phone' => '+95 912345678', 'store_account' => 'test-account', 'store_additional' => 'Yangon'];
+        $answers = ['store_email' => 'invite@example.test', 'store_account' => 'test-account', 'store_phone' => '+95 912345678', 'store_additional' => 'Yangon'];
         $this->actingAs($this->customer())->postJson('/api/v1/checkout/quotes', $base)
             ->assertUnprocessable()->assertJsonValidationErrors(array_keys($answers));
         $this->postJson('/api/v1/checkout/quotes', [...$base, ...$answers, 'store_phone' => 'bad', 'store_email' => 'bad'])
@@ -70,6 +70,13 @@ class CheckoutQuoteTest extends TestCase
         $this->assertStringNotContainsString('invite@example.test', $order->getRawOriginal('request_payload'));
         $this->assertEmpty(array_intersect_key($order->request_payload['body'], $answers));
         $product->update(['checkout_fields' => null]);
+        $detail = '/api/v1/orders/'.$order->id;
+        $this->getJson($detail)->assertOk()
+            ->assertJsonPath('checkout_details.fields', $answers)
+            ->assertJsonPath('checkout_details.prompt', 'Region?')
+            ->assertJsonMissingPath('request_payload')->assertJsonMissingPath('delivery');
+        $this->actingAs(User::factory()->create())->getJson($detail)->assertForbidden()->assertDontSee('invite@example.test');
+        $this->actingAs($this->customer());
         $url = '/api/v1/admin/orders/'.$order->id.'/checkout-details';
         $this->getJson($url)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'catalog']))->getJson($url)->assertForbidden();

@@ -1,5 +1,5 @@
 const BASE=new URL(self.registration.scope).pathname;
-const CACHE='nexa-public-'+encodeURIComponent(BASE)+'-7b3cdcf811ce95a6';
+const CACHE='nexa-public-'+encodeURIComponent(BASE)+'-7cb636df2d557a5e';
 const PUBLIC_FILES=['offline.html','icon.svg','icon-192.png','icon-512.png'].map(path=>BASE+path);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_FILES))));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});

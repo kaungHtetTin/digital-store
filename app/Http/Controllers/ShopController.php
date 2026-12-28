@@ -225,7 +225,8 @@ class ShopController extends Controller
     {
         abort_unless($order->user_id === $r->user()->id, 403);
 
-        return $order;
+        return response()->json([...$order->toArray(), 'checkout_details' => $order->checkoutDetails()])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function subscribe(Request $r, Commerce $commerce): Subscription

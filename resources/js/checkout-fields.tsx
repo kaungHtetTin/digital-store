@@ -46,8 +46,7 @@ export function CheckoutQuestions({product,answers,change}:{product:Row,answers:
 }
 
 export function CheckoutDetails({id}:{id:number}){
- const {t}=useApp();
- const [data,setData]=useState<Row|null>(null),[copied,setCopied]=useState(''),[failed,setFailed]=useState(false);
+ const [data,setData]=useState<Row|null>(null);
  useEffect(()=>{
   let active=true;
   api('admin/orders/'+id+'/checkout-details').then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData({error:true})});
@@ -55,9 +54,16 @@ export function CheckoutDetails({id}:{id:number}){
  },[id]);
  if(!data)return null;
  if(data.error)return <p role="alert"><Tr>Could not load checkout details. Reopen this order to retry.</Tr></p>;
+ return <CheckoutAnswers data={data} title="Customer checkout details"/>
+}
+
+export function CheckoutAnswers({data,title}:{data?:Row,title:string}){
+ const {t}=useApp();
+ const [copied,setCopied]=useState(''),[failed,setFailed]=useState(false);
+ if(!data?.fields)return null;
  const entries=Object.entries(data.fields);
  if(!entries.length)return null;
- return <section className="checkout-settings"><h3><Tr>Customer checkout details</Tr></h3>
+ return <section className="checkout-settings"><h3><Tr>{title}</Tr></h3>
   {entries.map(([key,value])=>{
    const text=Array.isArray(value)?value.join('\n'):String(value);
    const label=key==='store_additional'&&data.prompt?data.prompt:t(supplierLabels[key]??labels[key.slice(6)]);

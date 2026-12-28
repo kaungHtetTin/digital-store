@@ -15,6 +15,21 @@ class Order extends Model
         return ['supplier_id' => 'integer', 'request_payload' => 'encrypted:array', 'delivery' => 'encrypted:array', 'supplier_response' => 'encrypted:array', 'supplier_refunded_mmk' => 'integer', 'cost_mmk' => 'integer', 'estimated_cost_mmk' => 'integer', 'cost_revision' => 'integer', 'total' => 'integer', 'last_attempt_at' => 'datetime'];
     }
 
+    public function checkoutDetails(): array
+    {
+        $payload = $this->request_payload;
+        $inputs = $payload['inputs'] ?? $payload['body'] ?? [];
+        $details = collect($inputs)->only([
+            'customer_email', 'customer_accounts', 'activation_identifier',
+            'store_email', 'store_account', 'store_phone', 'store_additional',
+        ])->all();
+
+        return [
+            'fields' => $details,
+            'prompt' => $payload['procurement']['checkout_fields']['prompt'] ?? null,
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

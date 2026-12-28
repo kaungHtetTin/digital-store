@@ -297,17 +297,8 @@ class AdminController extends Controller
     public function checkoutDetails(Request $request, Order $order)
     {
         ShopController::permit($request, ['super_admin', 'admin', 'finance']);
-        $payload = $order->request_payload;
-        $inputs = $payload['inputs'] ?? $payload['body'] ?? [];
-        $details = collect($inputs)->only([
-            'customer_email', 'customer_accounts', 'activation_identifier',
-            'store_email', 'store_account', 'store_phone', 'store_additional',
-        ])->all();
 
-        return response()->json([
-            'fields' => $details,
-            'prompt' => $payload['procurement']['checkout_fields']['prompt'] ?? null,
-        ])->header('Cache-Control', 'private, no-store');
+        return response()->json($order->checkoutDetails())->header('Cache-Control', 'private, no-store');
     }
 
     public function orderAction(Request $r, Order $order, Commerce $commerce, Provider $provider, Wallet $wallet)
