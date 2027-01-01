@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -39,6 +40,41 @@ class CheckoutQuoteTest extends TestCase
     private function quote(int $quantity = 1): array
     {
         return $this->actingAs($this->customer())->postJson('/api/v1/checkout/quotes', ['product_id' => Product::firstOrFail()->id, 'quantity' => $quantity])->assertOk()->json();
+    }
+
+    public function test_discount_is_admin_controlled_and_quoted_per_unit_before_wallet_reservation(): void
+    {
+        $product = Product::firstOrFail();
+        $path = '/api/v1/admin/products/'.$product->id;
+        $edit = [...$product->toArray(), 'price' => 28001, 'discount_percent' => 25];
+        $admin = User::where('role', 'super_admin')->firstOrFail();
+        $this->actingAs($this->customer())->patchJson($path, $edit)->assertForbidden();
+        $this->actingAs($admin);
+        foreach ([-1, 100, 2.5] as $invalid) {
+            $this->patchJson($path, [...$edit, 'discount_percent' => $invalid])->assertJsonValidationErrors('discount_percent');
+        }
+        $this->patchJson($path, $edit)->assertOk()->assertJsonPath('retail_summary.price', 21001)
+            ->assertJsonPath('retail_summary.original_price', 28001);
+        $this->assertSame(21001, app(Commerce::class)->monthlyPrice($product->refresh(), ['quantity' => 1]));
+        $quote = $this->actingAs($this->customer())->postJson('/api/v1/checkout/quotes', [
+            'product_id' => $product->id, 'quantity' => 2, 'discount_percent' => 99,
+        ])->assertOk()->assertJsonPath('total', 42002)->assertJsonPath('discount_mmk', 14000)->json();
+        $this->actingAs($admin)->patchJson($path, [...$edit, 'discount_percent' => 0])
+            ->assertOk()->assertJsonPath('retail_summary.price', 28001);
+        $this->actingAs($this->customer())->postJson('/api/v1/orders', ['quote_id' => $quote['id'], 'client_key' => (string) Str::uuid()])
+            ->assertCreated()->assertJsonPath('total', 42002);
+        $this->assertSame(42002, $this->customer()->reserved);
+    }
+
+    public function test_discount_applies_to_each_duration_and_unpriced_options_remain_unavailable(): void
+    {
+        $product = Product::firstOrFail();
+        $product->fill(['provider_id' => 'slot_chatgpt_business', 'requirements' => ['allowedMonths' => [1, 3, 6]],
+            'duration_prices' => [1 => 10000, 3 => 25000], 'discount_percent' => 20]);
+        $this->assertSame(8000, $product->retail_summary['price']);
+        $this->assertSame(20000, app(Commerce::class)->retail($product, ['slot_months' => 3, 'quantity' => 1]));
+        $this->expectException(ValidationException::class);
+        app(Commerce::class)->retail($product, ['slot_months' => 6, 'quantity' => 1]);
     }
 
     private function assertUnspent(): void

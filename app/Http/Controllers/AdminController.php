@@ -157,6 +157,7 @@ class AdminController extends Controller
         $d = $r->validate(['name' => 'required|string|max:150', 'description' => 'required|string|max:10000', 'category' => 'required|string|max:100', 'brand' => 'required|string|max:100', 'price' => 'required|integer|min:1|max:10000000', 'published' => 'required|boolean', 'featured' => 'required|boolean', 'subscribable' => 'required|boolean', 'renewal_method' => 'nullable|in:same_service,replacement,invitation', 'duration' => 'required|string|max:50']);
         $d += $r->validate(['slug' => ['sometimes', 'required', 'string', 'max:150', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'], 'sort_order' => 'sometimes|required|integer|min:0|max:10000']);
         $d += $r->validate([
+            'discount_percent' => 'sometimes|required|integer|between:0,99',
             'checkout_fields' => 'sometimes|nullable|array:email,account,phone,additional,prompt',
             'checkout_fields.email' => 'boolean',
             'checkout_fields.account' => 'boolean',

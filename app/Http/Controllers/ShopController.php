@@ -52,6 +52,10 @@ class ShopController extends Controller
         $products = Product::where('published', true)->where(fn ($query) => $query->whereNull('supplier_id')->orWhereIn('supplier_id', Supplier::where('enabled', true)->whereIn('driver', array_keys(config('shop.supplier_drivers', [])))->select('id')))->where('price', '>', 0)->whereIn('type', ['account', 'slot', 'upgrade_account', 'digital_item'])->whereNotIn('category', DB::table('categories')->where('active', false)->select('name'))->orderBy('sort_order')->orderBy('id')->get()->filter(fn (Product $product): bool => $product->retail_summary['price'] !== null)->values()->map(function (Product $product) use ($locale, $labels): array {
             $row = collect($product)->except(['native_amount', 'native_currency', 'provider_id', 'translations'])->merge($product->localizedContent($locale))->all();
             $row['category_label'] = $labels[$product->category] ?? $product->category;
+            if ($product->discount_percent && $row['retail_summary']['uses_variants']) {
+                $row['sale_duration_prices'] = collect($product->duration_prices)->filter(fn ($price) => is_int($price) && $price > 0)
+                    ->map(fn ($price) => $product->sellingPrice($price))->all();
+            }
             if (! $row['retail_summary']['uses_variants']) {
                 $row['retail_summary']['duration'] = $row['duration'];
             }

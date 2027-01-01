@@ -25,7 +25,24 @@ class Product extends Model
         return $this->image_path ? request()->getBaseUrl().'/api/v1/products/'.$this->id.'/image?v='.substr(hash('sha256', $this->image_path), 0, 12) : null;
     }
 
+    public function sellingPrice(int $price): int
+    {
+        // Round once per unit to whole MMK before multiplying by quantity.
+        return $price > 0 ? max(1, intdiv($price * (100 - ($this->discount_percent ?? 0)) + 50, 100)) : $price;
+    }
+
     public function getRetailSummaryAttribute(): array
+    {
+        $summary = $this->regularSummary();
+        if ($summary['price'] && $this->discount_percent) {
+            $summary['original_price'] = $summary['price'];
+            $summary['price'] = $this->sellingPrice($summary['price']);
+        }
+
+        return $summary;
+    }
+
+    private function regularSummary(): array
     {
         if ($this->provider_id !== 'slot_chatgpt_business') {
             return ['price' => $this->price > 0 ? $this->price : null, 'duration' => $this->duration, 'uses_variants' => false];
@@ -45,6 +62,6 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'checkout_fields' => 'array', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
+        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'discount_percent' => 'integer', 'checkout_fields' => 'array', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
     }
 }
