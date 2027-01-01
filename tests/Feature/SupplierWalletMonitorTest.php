@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Provider;
 use App\Services\Settings;
@@ -69,6 +70,24 @@ class SupplierWalletMonitorTest extends TestCase
         $this->assertStringNotContainsString('SENSITIVE-SYNTHETIC-WALLET-KEY', json_encode($evidence));
         $this->assertStringNotContainsString('fingerprint', json_encode($check));
         Http::assertSentCount(1);
+    }
+
+    public function test_canboso_balance_accepts_currency_and_rejects_unsupported_units(): void
+    {
+        $supplier = Supplier::where('code', 'canboso')->firstOrFail();
+        $path = '/api/v1/admin/suppliers/'.$supplier->id.'/balance';
+        Http::fake(['https://canboso.com/api/v2/telegram-buyer/balance*' => Http::sequence()
+            ->push(['success' => true, 'currency' => 'USD', 'balance' => 5.30])
+            ->push(['success' => true, 'currency' => 'OTHER', 'balance' => 10])]);
+
+        $this->actingAs($this->actor())->getJson($path)->assertOk()
+            ->assertExactJson(['success' => true, 'walletCurrency' => 'USD', 'balance' => 5.30, 'demo' => false]);
+        $this->assertSame('USD', $this->snapshot()['wallet_currency']);
+        $this->assertSame('5.3', $this->snapshot()['balance']);
+
+        $this->getJson($path)->assertStatus(502);
+        $this->assertSame('5.3', $this->snapshot()['balance']);
+        Http::assertSentCount(2);
     }
 
     public static function balances(): array

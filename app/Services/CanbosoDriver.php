@@ -43,6 +43,9 @@ class CanbosoDriver implements SupplierDriver
         $body = json_decode($text, true);
         $valid = is_array($body) && ! array_is_list($body);
         if ($valid && ($body['success'] ?? null) === true) {
+            if ($endpoint === 'balance' && ! array_key_exists('walletCurrency', $body) && isset($body['currency'])) {
+                $body['walletCurrency'] = $body['currency'];
+            }
             if ($endpoint === 'purchase' && ($body['order']['productType'] ?? 'account') === 'account') {
                 $body = $this->normalizeAccountDelivery($body);
             }
