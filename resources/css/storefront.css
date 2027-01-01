@@ -138,7 +138,6 @@
 .client-shell .uploaded-visual .visual-orbit {display:none}
 .auth-shell:not(.staff-auth-shell) .auth-intro .hero-label {background:#ffffff18;border-color:#ffffff42;color:white}
 .auth-shell:not(.staff-auth-shell) .auth-icons img {width:clamp(40px,4vw,56px);border-radius:24%;box-shadow:0 6px 12px #0e0c4033}
-.client-shell .stock-count {max-width:calc(100% - 12px);white-space:normal}
 .client-shell .chat-launcher {border-radius:24px;box-shadow:0 5px 20px #26206d28}
 .client-shell .notification-list>li {border-color:var(--border)}
 .client-shell .product-visual {background-image:radial-gradient(circle at 1px 1px,#ffffff20 1px,transparent 1.3px),linear-gradient(135deg,color-mix(in srgb,var(--product-color),white 26%),var(--product-color));background-size:14px 14px,cover}

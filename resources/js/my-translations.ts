@@ -4,6 +4,11 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ '{count} in stock':'လက်ကျန် {count} ခု',
+ 'Out of stock':'ပစ္စည်းကုန်ပါပြီ',
+ 'Minimum order: {count}':'အနည်းဆုံး {count} ခု ဝယ်ရပါမည်',
+ 'Max per order: {count}':'တစ်ကြိမ်လျှင် အများဆုံး {count} ခု',
+ 'Choose a whole number from {min} to {max}.':'{min} မှ {max} အတွင်း ကိန်းပြည့် ထည့်ပါ။',
  'Email for this order':'ဤအော်ဒါအတွက် အီးမေးလ်',
  'Account ID':'အကောင့် ID',
  'Contact phone number':'ဆက်သွယ်ရန် ဖုန်းနံပါတ်',

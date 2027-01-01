@@ -1,6 +1,6 @@
 {
   "resources/js/admin.tsx": {
-    "file": "assets/admin-DdvrQVWA.js",
+    "file": "assets/admin-BZ4A2JRk.js",
     "name": "admin",
     "src": "resources/js/admin.tsx",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-5iSaXddF.js",
+    "file": "assets/app-Bp1t3mr0.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -20,17 +20,17 @@
       "resources/js/admin.tsx"
     ],
     "css": [
-      "assets/app-BiS6Nfqi.css"
+      "assets/app-Cpdx469t.css"
     ]
   },
   "resources/js/my-translations.ts": {
-    "file": "assets/my-translations-1t3nELKX.js",
+    "file": "assets/my-translations-C2OBI2Uy.js",
     "name": "my-translations",
     "src": "resources/js/my-translations.ts",
     "isDynamicEntry": true
   },
   "resources/js/notifications.tsx": {
-    "file": "assets/notifications-BkHeFPAi.js",
+    "file": "assets/notifications-DQpWus11.js",
     "name": "notifications",
     "src": "resources/js/notifications.tsx",
     "isDynamicEntry": true,
@@ -39,7 +39,7 @@
     ]
   },
   "resources/js/order-history.tsx": {
-    "file": "assets/order-history-BDY4SOEh.js",
+    "file": "assets/order-history-C2p6zmnZ.js",
     "name": "order-history",
     "src": "resources/js/order-history.tsx",
     "isDynamicEntry": true,

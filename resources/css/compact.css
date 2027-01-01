@@ -162,7 +162,7 @@
   .client-shell .product-card .product-card-bottom strong {font-size:clamp(14px,3.8vw,16px)}
   .client-shell .product-card .product-card-bottom small {font-size:10px}
   .client-shell .product-card .card-open {width:29px;height:29px;min-width:29px}
-  .client-shell .stock-count {left:5px;top:5px;padding:2px 5px}
+  .client-shell .product-card .stock-count {margin-inline:8px}
   .client-shell .wallet-cards {gap:8px}
 }
 
