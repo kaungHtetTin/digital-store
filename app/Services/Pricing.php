@@ -20,7 +20,7 @@ class Pricing
         $markupAmount = BigDecimal::of($costs->decimal($markup, 'markup'));
         $raw = $type === 'percent' ? $cost->multipliedBy($markupAmount->multipliedBy('0.01')->plus(1)) : $cost->plus($markupAmount);
         $price = $raw->dividedBy($increment, 0, RoundingMode::Ceiling)->multipliedBy($increment);
-        if ($price->isLessThanOrEqualTo(0) || $price->isGreaterThan(10000000)) {
+        if ($price->isLessThanOrEqualTo(0) || $price->isGreaterThan(Product::MAX_SAFE_MMK)) {
             throw ValidationException::withMessages(['price' => 'Calculated retail price is outside supported bounds.']);
         }
 

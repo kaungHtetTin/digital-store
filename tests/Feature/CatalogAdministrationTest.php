@@ -276,13 +276,39 @@ class CatalogAdministrationTest extends TestCase
         $this->getJson('/api/v1/bootstrap')->assertJsonPath('payment_methods.0.id', $methods[1]->id);
     }
 
+    public function test_large_retail_prices_can_be_edited_filtered_and_quoted(): void
+    {
+        $product = Product::firstOrFail();
+        $this->actingAs($this->administrator())->patchJson('/api/v1/admin/products/'.$product->id, [
+            ...$this->productPayload($product), 'price' => 13_277_200,
+        ])->assertOk();
+
+        $this->getJson('/api/v1/admin/data?section=products&min_price=13277200&max_price=13277200')
+            ->assertOk()->assertJsonCount(1, 'products')->assertJsonPath('products.0.id', $product->id);
+        $customer = User::where('email', 'alex@nexa.test')->firstOrFail();
+        $this->actingAs($customer)->postJson('/api/v1/checkout/quotes', ['product_id' => $product->id, 'quantity' => 2])
+            ->assertOk()->assertJsonPath('total', 26_554_400);
+    }
+
+    public function test_checkout_rejects_a_quantity_that_would_lose_precision_in_the_browser(): void
+    {
+        $product = Product::firstOrFail();
+        $product->update(['price' => 5_000_000_000_000_000]);
+        $customer = User::where('email', 'alex@nexa.test')->firstOrFail();
+
+        $this->actingAs($customer)->postJson('/api/v1/checkout/quotes', ['product_id' => $product->id, 'quantity' => 2])
+            ->assertUnprocessable()->assertJsonValidationErrors('quantity');
+        $this->assertDatabaseCount('quotes', 0);
+    }
+
     public function test_duration_price_keys_are_canonical_and_numeric_amounts_are_stored_as_integers(): void
     {
         $product = Product::first();
         $product->update(['provider_id' => 'slot_chatgpt_business', 'requirements' => ['allowedMonths' => [1, 3]]]);
-        $payload = [...$product->toArray(), 'duration_prices' => ['1' => '34000', '3' => '90000']];
+        $payload = [...$product->toArray(), 'duration_prices' => ['1' => '34000', '3' => '13277200']];
         $this->actingAs($this->administrator())->patchJson('/api/v1/admin/products/'.$product->id, $payload)->assertOk()->assertJsonPath('retail_summary.price', 34000);
         $this->assertSame(34000, $product->fresh()->duration_prices['1']);
+        $this->assertSame(13_277_200, $product->fresh()->duration_prices['3']);
         $this->patchJson('/api/v1/admin/products/'.$product->id, [...$payload, 'duration_prices' => ['1' => 34000, '1.5' => 50000]])->assertUnprocessable();
         $this->assertArrayNotHasKey('1.5', $product->fresh()->duration_prices);
     }

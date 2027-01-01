@@ -243,7 +243,7 @@ class ShopController extends Controller
     public function subscribe(Request $r, Commerce $commerce): Subscription
     {
         self::money($r);
-        $data = $r->validate(['product_id' => 'required|integer', 'consent' => 'accepted', 'client_key' => 'required|uuid', 'authorized_amount' => 'required|integer|min:1|max:10000000']);
+        $data = $r->validate(['product_id' => 'required|integer', 'consent' => 'accepted', 'client_key' => 'required|uuid', 'authorized_amount' => 'required|integer|min:1|max:'.Product::MAX_SAFE_MMK]);
         $product = Product::findOrFail($data['product_id']);
         if (! Order::where('user_id', $r->user()->id)->where('client_key', $data['client_key'])->exists()) {
             $commerce->prepareCheckout($product);
@@ -256,7 +256,7 @@ class ShopController extends Controller
     public function subscription(Request $r, Subscription $subscription): Subscription
     {
         abort_unless($subscription->user_id === $r->user()->id, 403);
-        $data = $r->validate(['auto_renew' => 'required|boolean', 'confirm_price' => 'sometimes|boolean', 'authorized_amount' => 'required_if:confirm_price,true|nullable|integer|min:1|max:10000000']);
+        $data = $r->validate(['auto_renew' => 'required|boolean', 'confirm_price' => 'sometimes|boolean', 'authorized_amount' => 'required_if:confirm_price,true|nullable|integer|min:1|max:'.Product::MAX_SAFE_MMK]);
         if ($data['auto_renew']) {
             self::money($r);
         }
@@ -268,7 +268,7 @@ class ShopController extends Controller
     {
         self::money($r);
         abort_unless($subscription->user_id === $r->user()->id, 403);
-        $data = $r->validate(['authorized_amount' => 'required|integer|min:1|max:10000000', 'consent' => 'accepted', 'client_key' => 'required|uuid']);
+        $data = $r->validate(['authorized_amount' => 'required|integer|min:1|max:'.Product::MAX_SAFE_MMK, 'consent' => 'accepted', 'client_key' => 'required|uuid']);
         if (! Order::where('user_id', $r->user()->id)->where('client_key', 'reactivate-'.$subscription->id.'-'.$data['client_key'])->exists()) {
             app(Commerce::class)->prepareCheckout($subscription->product);
         }

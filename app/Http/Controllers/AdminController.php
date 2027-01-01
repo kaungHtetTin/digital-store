@@ -159,7 +159,7 @@ class AdminController extends Controller
     public function product(Request $r, Product $product)
     {
         ShopController::permit($r, ['super_admin', 'admin', 'catalog']);
-        $d = $r->validate(['name' => 'required|string|max:150', 'description' => 'required|string|max:10000', 'category' => 'required|string|max:100', 'brand' => 'required|string|max:100', 'price' => 'required|integer|min:1|max:10000000', 'published' => 'required|boolean', 'featured' => 'required|boolean', 'subscribable' => 'required|boolean', 'renewal_method' => 'nullable|in:same_service,replacement,invitation', 'duration' => 'required|string|max:50']);
+        $d = $r->validate(['name' => 'required|string|max:150', 'description' => 'required|string|max:10000', 'category' => 'required|string|max:100', 'brand' => 'required|string|max:100', 'price' => 'required|integer|min:1|max:'.Product::MAX_SAFE_MMK, 'published' => 'required|boolean', 'featured' => 'required|boolean', 'subscribable' => 'required|boolean', 'renewal_method' => 'nullable|in:same_service,replacement,invitation', 'duration' => 'required|string|max:50']);
         $d += $r->validate(['slug' => ['sometimes', 'required', 'string', 'max:150', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'], 'sort_order' => 'sometimes|required|integer|min:0|max:10000']);
         $d += $r->validate([
             'discount_percent' => 'sometimes|required|integer|between:0,99',
@@ -196,7 +196,7 @@ class AdminController extends Controller
             $d['sort_order'] = (int) $d['sort_order'];
         }
         abort_if($d['subscribable'] && empty($d['renewal_method']), 422, 'Verify and choose a renewal method before enabling subscriptions.');
-        $extra = $r->validate(['duration_kind' => 'sometimes|in:calendar_month,fixed_days', 'duration_days' => 'nullable|integer|min:1|max:366', 'duration_prices' => 'nullable|array', 'duration_prices.*' => 'integer|min:1|max:10000000']);
+        $extra = $r->validate(['duration_kind' => 'sometimes|in:calendar_month,fixed_days', 'duration_days' => 'nullable|integer|min:1|max:366', 'duration_prices' => 'nullable|array', 'duration_prices.*' => 'integer|min:1|max:'.Product::MAX_SAFE_MMK]);
         if (isset($extra['duration_prices'])) {
             $extra['duration_prices'] = array_map(fn ($price): int => (int) $price, $extra['duration_prices']);
         }

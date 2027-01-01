@@ -109,6 +109,8 @@ class BulkPricingTest extends TestCase
     public static function roundingCases(): array
     {
         return [
+            ['1906.95', '5570', 'percent', '25', 100, 13_277_200],
+            ['10000000.000000001', '1', 'fixed', '0', 1, 10_000_001],
             ['100.000000001', '1', 'fixed', '0', 100, 200],
             ['100', '1', 'fixed', '0.000000001', 100, 200],
             ['100', '1', 'percent', '0.000000001', 100, 200],
@@ -137,10 +139,20 @@ class BulkPricingTest extends TestCase
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'product.bulk_price')->count());
     }
 
-    public function test_price_above_supported_ceiling_cannot_be_hidden_by_decimal_truncation(): void
+    public static function invalidPrices(): array
+    {
+        return [
+            'zero' => ['0', '1'],
+            'cannot be represented exactly by the browser' => ['1000000000000', '10000'],
+        ];
+    }
+
+    #[DataProvider('invalidPrices')]
+    public function test_unusable_retail_prices_are_rejected_before_apply(string $native, string $rate): void
     {
         $product = Product::firstOrFail();
-        $product->update(['native_amount' => '10000000.000000001', 'native_currency' => 'VND']);
+        $product->update(['native_amount' => $native, 'native_currency' => 'VND']);
+        Settings::put('fx_VND', $rate);
 
         $this->postJson('/api/v1/admin/pricing/preview', ['product_ids' => [$product->id], 'type' => 'fixed', 'markup' => '0', 'increment' => 1])->assertUnprocessable()->assertJsonValidationErrors('price');
 

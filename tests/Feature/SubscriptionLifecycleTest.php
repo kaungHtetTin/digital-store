@@ -56,6 +56,18 @@ class SubscriptionLifecycleTest extends TestCase
         return $subscription->fresh();
     }
 
+    public function test_customer_can_authorize_a_monthly_price_above_ten_million_mmk(): void
+    {
+        $this->customer()->forceFill(['balance' => 20_000_000])->save();
+        $product = Product::firstOrFail();
+        $product->update(['price' => 13_277_200]);
+
+        $subscription = $this->place($product, 13_277_200);
+
+        $this->assertSame(13_277_200, $subscription->authorized_amount);
+        $this->assertSame(13_277_200, Order::firstOrFail()->total);
+    }
+
     public function test_one_month_variant_price_controls_activation_renewal_and_reconfirmation(): void
     {
         $product = Product::first();

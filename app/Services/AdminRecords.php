@@ -30,8 +30,8 @@ class AdminRecords
                 'category' => 'nullable|string|max:100', 'brand' => 'nullable|string|max:150',
                 'currency' => 'nullable|in:VND,USD,USDT', 'featured' => 'nullable|boolean',
                 'availability' => 'nullable|in:in_stock,out_of_stock,unknown',
-                'min_price' => 'nullable|integer|min:0|max:10000000',
-                'max_price' => ['nullable', 'integer', 'min:0', 'max:10000000', ...($request->filled('min_price') ? ['gte:min_price'] : [])],
+                'min_price' => 'nullable|integer|min:0|max:'.Product::MAX_SAFE_MMK,
+                'max_price' => ['nullable', 'integer', 'min:0', 'max:'.Product::MAX_SAFE_MMK, ...($request->filled('min_price') ? ['gte:min_price'] : [])],
             ];
             $rules['status'] = 'nullable|in:published,draft';
         }

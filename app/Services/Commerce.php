@@ -61,6 +61,9 @@ class Commerce
             }
             $id = (string) Str::uuid();
             $unit = $this->regularUnitPrice($product, $inputs);
+            if ($unit > intdiv(Product::MAX_SAFE_MMK, $inputs['quantity'])) {
+                throw ValidationException::withMessages(['quantity' => 'Order total is too large. Reduce the quantity.']);
+            }
             $pricedAt = CarbonImmutable::now();
             $total = $product->sellingPrice($unit, $pricedAt) * $inputs['quantity'];
             $discount = $unit * $inputs['quantity'] - $total;

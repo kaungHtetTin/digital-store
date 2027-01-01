@@ -4,6 +4,7 @@ import {privacyTranslations} from './my-privacy-translations';
 import {commonTranslations} from './my-common-translations';
 
 const storefront:Record<string,string>={
+ 'Order total is too large. Reduce the quantity.':'စုစုပေါင်းငွေ များလွန်းပါသည်။ အရေအတွက် လျှော့ပေးပါ။',
  '{count} in stock':'လက်ကျန် {count} ခု',
  'Out of stock':'ပစ္စည်းကုန်ပါပြီ',
  'Minimum order: {count}':'အနည်းဆုံး {count} ခု ဝယ်ရပါမည်',

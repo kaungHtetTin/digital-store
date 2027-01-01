@@ -57,8 +57,8 @@ export function Admin(){
   {key:'currency',label:'Supplier currency',type:'select',options:selectChoices(['VND','USD','USDT'])},
   {key:'availability',label:'Stock',type:'select',options:selectChoices(['in_stock','out_of_stock','unknown'])},
   {key:'featured',label:'Featured',type:'select',options:[{value:'1',label:t('Featured')},{value:'0',label:t('Not featured')}]},
-  {key:'min_price',label:'Minimum price (MMK)',type:'number',min:0,max:10000000},
-  {key:'max_price',label:'Maximum price (MMK)',type:'number',min:0,max:10000000}
+  {key:'min_price',label:'Minimum price (MMK)',type:'number',min:0,max:Number.MAX_SAFE_INTEGER},
+  {key:'max_price',label:'Maximum price (MMK)',type:'number',min:0,max:Number.MAX_SAFE_INTEGER}
  );
  if(['topups','orders','ledger'].includes(section))extraFields.push({key:'customer_email',label:'Customer email',type:'email'});
  if(['ledger','audit'].includes(section))extraFields.push({key:'actor_email',label:'Actor email',type:'email'});

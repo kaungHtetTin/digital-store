@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
+    // MMK amounts travel as JSON numbers and must stay exact in JavaScript.
+    public const MAX_SAFE_MMK = 9_007_199_254_740_991;
+
     protected $guarded = ['id'];
 
     protected $hidden = ['supplier_id', 'primary_supplier_product_id', 'native_amount', 'native_currency', 'provider_id', 'image_path', 'catalog_snapshot'];

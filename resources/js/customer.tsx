@@ -138,7 +138,8 @@ export function ProductPage(){
  const unitPrice=currentPrice??null;
  const fixed=product.requirements?.quantityFixed??(product.type==='slot'?1:null);
  const minimum=fixed??product.requirements?.minQuantity??1;
- const limit=fixed??product.requirements?.maxQuantity??100;
+ const safeQuantity=regularPrice>0?Math.floor(Number.MAX_SAFE_INTEGER/regularPrice):Infinity;
+ const limit=Math.min(fixed??product.requirements?.maxQuantity??100,safeQuantity);
  const maximum=Math.min(limit,product.stock??limit);
  const unavailable=maximum<minimum;
  const invalidQuantity=!Number.isInteger(quantity)||quantity<minimum||quantity>maximum;
