@@ -118,10 +118,19 @@ export function ProductPage(){
  const [answers,setAnswers]=useState<Row>({});
  const [quantity,setQuantity]=useState(1),[email,setEmail]=useState(''),[accounts,setAccounts]=useState(''),[activationIdentifier,setActivationIdentifier]=useState(''),[months,setMonths]=useState(1),[quote,setQuote]=useState<Row|null>(null),[subscribe,setSubscribe]=useState(false),[consent,setConsent]=useState(false),[termsAccepted,setTermsAccepted]=useState(false),[subscriptionKey,setSubscriptionKey]=useState(uid());
  useEffect(()=>{setMonths(product?.requirements?.allowedMonths?.find((value:number)=>product?.duration_prices?.[String(value)])??1);setQuantity(product?.requirements?.minQuantity??1);setAnswers({});setEmail('');setAccounts('');setTermsAccepted(false);setActivationIdentifier('');setQuote(null);setSubscribe(false);setConsent(false);setSubscriptionKey(uid())},[slug,product?.requirements?.purchaseTerms]);
+ const currentPrice=product?.requirements?.slotMonths?(product.sale_duration_prices??product.duration_prices)?.[String(months)]:product?.retail_summary.price;
+ useEffect(()=>{setConsent(false)},[currentPrice]);
+ useEffect(()=>{
+  if(!quote||paying||!quote.shortWindow)return;
+  const timer=window.setTimeout(()=>{
+   setQuote(null);setConsent(false);notify('The price changed. Please review the new total.');refresh().catch(()=>{});
+  },Math.max(0,quote.deadline-Date.now()));
+  return ()=>window.clearTimeout(timer);
+ },[quote,paying]);
  if(!product)return <Empty title="Product not found"/>;
  const selectedDuration=product.requirements?.slotMonths?months+' months':product.duration;
  const regularPrice=product.requirements?.slotMonths?product.duration_prices?.[String(months)]:product.price;
- const unitPrice=product.requirements?.slotMonths?((product.sale_duration_prices??product.duration_prices)?.[String(months)]??null):product.retail_summary.price;
+ const unitPrice=currentPrice??null;
  const inputs={...answers,product_id:product.id,quantity,...(product.requirements?.purchaseTerms?{accept_purchase_terms:termsAccepted}:{}),...(product.requirements?.activationIdentifier?{activation_identifier:activationIdentifier}:{}),customer_email:email,customer_accounts:accounts.split('\n').map(s=>s.trim()).filter(Boolean),slot_months:months};
  const reviewSubscription=subscribe&&(product.checkout_fields||product.type==='slot'||product.type==='upgrade_account'||product.requirements?.customerEmail||product.requirements?.activationIdentifier);
  const activate=async(payload:Row)=>{
@@ -135,7 +144,10 @@ export function ProductPage(){
    const subscription=subscribe?{...inputs,consent:true,authorized_amount:unitPrice,client_key:subscriptionKey}:null;
    if(subscription&&!reviewSubscription)return await activate(subscription);
    const result=await api('checkout/quotes','POST',inputs);
-   setQuote({...result,subscription});
+   if(subscription&&result.total!==unitPrice){
+    setConsent(false);await refresh();notify('The price changed. Please review the new total.');return;
+   }
+   setQuote({...result,subscription,shortWindow:result.expires_in<120,deadline:Date.now()+result.expires_in*1000});
   }catch(error){if(error instanceof ApiError&&error.errors.product)await refresh().catch(()=>{});throw error}
  };
  const editAnswer=(key:string)=>{
@@ -162,7 +174,8 @@ export function ProductPage(){
  <CheckoutAnswers data={quote.checkout_details} title="Review your details" onEdit={editAnswer} disabled={paying}/>
  {quote.discount_mmk>0&&<><div className="summary-line"><span><Tr>Original total</Tr></span><del>{mmk(quote.total+quote.discount_mmk)}</del></div><div className="summary-line"><span><Tr>Discount</Tr></span><strong className="sale-percent">−{mmk(quote.discount_mmk)}</strong></div></>}
  <div className="summary-line"><span><Tr>Wallet payment</Tr></span><strong>{mmk(quote.total)}</strong></div>
- {quote.subscription?<p><Tr>Automatically renew every month from your wallet.</Tr></p>:<p><Tr>This quote expires in two minutes. Your order will continue processing if you close this page.</Tr></p>}
+ {quote.subscription&&<p><Tr>Automatically renew every month from your wallet.</Tr></p>}
+ {quote.shortWindow?<p><Tr>The price changes soon. Review the new total if this quote expires.</Tr></p>:!quote.subscription&&<p><Tr>This quote expires in two minutes. Your order will continue processing if you close this page.</Tr></p>}
  <Action className="button full" disabled={paying||!!boot.store.financial_maintenance} onClick={confirm}>{quote.subscription?<Tr>Activate monthly subscription</Tr>:<><Tr>Confirm and pay </Tr>{mmk(quote.total)}</>}</Action></div></Modal>}</>
 }
 export function WalletPage(){

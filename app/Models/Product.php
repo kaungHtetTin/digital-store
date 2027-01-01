@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
@@ -25,18 +26,46 @@ class Product extends Model
         return $this->image_path ? request()->getBaseUrl().'/api/v1/products/'.$this->id.'/image?v='.substr(hash('sha256', $this->image_path), 0, 12) : null;
     }
 
-    public function sellingPrice(int $price): int
+    public function activeDiscount(?CarbonInterface $at = null): int
+    {
+        $at ??= now();
+        if (! $this->discount_percent || $this->discount_starts_at?->gt($at) || $this->discount_ends_at?->lte($at)) {
+            return 0;
+        }
+
+        return $this->discount_percent;
+    }
+
+    public function nextPriceChange(CarbonInterface $at): ?CarbonInterface
+    {
+        if (! $this->discount_percent) {
+            return null;
+        }
+        if ($this->discount_starts_at?->gt($at)) {
+            return $this->discount_starts_at;
+        }
+
+        return $this->discount_ends_at?->gt($at) ? $this->discount_ends_at : null;
+    }
+
+    public function sellingPrice(int $price, ?CarbonInterface $at = null): int
     {
         // Round once per unit to whole MMK before multiplying by quantity.
-        return $price > 0 ? max(1, intdiv($price * (100 - ($this->discount_percent ?? 0)) + 50, 100)) : $price;
+        return $price > 0 ? max(1, intdiv($price * (100 - $this->activeDiscount($at)) + 50, 100)) : $price;
     }
 
     public function getRetailSummaryAttribute(): array
     {
+        return $this->retailSummaryAt(now());
+    }
+
+    public function retailSummaryAt(CarbonInterface $at): array
+    {
         $summary = $this->regularSummary();
-        if ($summary['price'] && $this->discount_percent) {
+        $sale = $summary['price'] ? $this->sellingPrice($summary['price'], $at) : null;
+        if ($sale !== $summary['price']) {
             $summary['original_price'] = $summary['price'];
-            $summary['price'] = $this->sellingPrice($summary['price']);
+            $summary['price'] = $sale;
         }
 
         return $summary;
@@ -62,6 +91,6 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'discount_percent' => 'integer', 'checkout_fields' => 'array', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
+        return ['supplier_id' => 'integer', 'primary_supplier_product_id' => 'integer', 'discount_percent' => 'integer', 'discount_starts_at' => 'immutable_datetime', 'discount_ends_at' => 'immutable_datetime', 'checkout_fields' => 'array', 'translations' => 'array', 'requirements' => 'array', 'duration_prices' => 'array', 'catalog_snapshot' => 'encrypted:array', 'published' => 'boolean', 'featured' => 'boolean', 'subscribable' => 'boolean', 'price' => 'integer', 'sort_order' => 'integer', 'synced_at' => 'datetime'];
     }
 }

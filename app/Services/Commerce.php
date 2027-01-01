@@ -61,9 +61,14 @@ class Commerce
             }
             $id = (string) Str::uuid();
             $unit = $this->regularUnitPrice($product, $inputs);
-            $total = $product->sellingPrice($unit) * $inputs['quantity'];
+            $pricedAt = CarbonImmutable::now();
+            $total = $product->sellingPrice($unit, $pricedAt) * $inputs['quantity'];
             $discount = $unit * $inputs['quantity'] - $total;
-            $expires = now()->addMinutes(2);
+            $expires = $pricedAt->addMinutes(2);
+            $change = $product->nextPriceChange($pricedAt);
+            if ($change && $change->lt($expires)) {
+                $expires = $change;
+            }
             $content = $product->localizedContent($user->locale);
             DB::table('quotes')->insert(['id' => $id, 'user_id' => $user->id, 'product_id' => $product->id, 'quantity' => $inputs['quantity'], 'total' => $total, 'inputs' => Crypt::encryptString(json_encode($inputs)), 'procurement_snapshot' => Crypt::encryptString(json_encode([...$snapshot, 'display_name' => $content['name']])), 'expires_at' => $expires, 'created_at' => now(), 'updated_at' => now()]);
 
@@ -71,7 +76,7 @@ class Commerce
 
             $answers = Order::checkoutAnswers($inputs, $snapshot['checkout_fields']['prompt'] ?? null);
 
-            return ['id' => $id, 'product_name' => $content['name'], 'quantity' => $inputs['quantity'], 'duration' => $product->provider_id === 'slot_chatgpt_business' ? $inputs['slot_months'].((int) $inputs['slot_months'] === 1 ? ' month' : ' months') : $content['duration'], 'total' => $total, 'expires_in' => 120, 'expires_at' => $expires->toIso8601String(), 'available' => $user->balance - $user->reserved, ...($discount > 0 ? ['discount_mmk' => $discount] : []), ...($answers['fields'] ? ['checkout_details' => $answers] : [])];
+            return ['id' => $id, 'product_name' => $content['name'], 'quantity' => $inputs['quantity'], 'duration' => $product->provider_id === 'slot_chatgpt_business' ? $inputs['slot_months'].((int) $inputs['slot_months'] === 1 ? ' month' : ' months') : $content['duration'], 'total' => $total, 'expires_in' => $expires->getTimestamp() - $pricedAt->getTimestamp(), 'expires_at' => $expires->toIso8601String(), 'available' => $user->balance - $user->reserved, ...($discount > 0 ? ['discount_mmk' => $discount] : []), ...($answers['fields'] ? ['checkout_details' => $answers] : [])];
         });
     }
 

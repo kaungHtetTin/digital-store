@@ -49,12 +49,19 @@ class ShopController extends Controller
             return [...(array) $category, 'label' => $locale === 'my' && trim($category->name_my ?? '') !== '' ? $category->name_my : $category->name];
         });
         $labels = $categories->pluck('label', 'name');
-        $products = Product::where('published', true)->where(fn ($query) => $query->whereNull('supplier_id')->orWhereIn('supplier_id', Supplier::where('enabled', true)->whereIn('driver', array_keys(config('shop.supplier_drivers', [])))->select('id')))->where('price', '>', 0)->whereIn('type', ['account', 'slot', 'upgrade_account', 'digital_item'])->whereNotIn('category', DB::table('categories')->where('active', false)->select('name'))->orderBy('sort_order')->orderBy('id')->get()->filter(fn (Product $product): bool => $product->retail_summary['price'] !== null)->values()->map(function (Product $product) use ($locale, $labels): array {
-            $row = collect($product)->except(['native_amount', 'native_currency', 'provider_id', 'translations'])->merge($product->localizedContent($locale))->all();
+        $pricedAt = now();
+        $products = Product::where('published', true)->where(fn ($query) => $query->whereNull('supplier_id')->orWhereIn('supplier_id', Supplier::where('enabled', true)->whereIn('driver', array_keys(config('shop.supplier_drivers', [])))->select('id')))->where('price', '>', 0)->whereIn('type', ['account', 'slot', 'upgrade_account', 'digital_item'])->whereNotIn('category', DB::table('categories')->where('active', false)->select('name'))->orderBy('sort_order')->orderBy('id')->get()->filter(fn (Product $product): bool => $product->retail_summary['price'] !== null)->values()->map(function (Product $product) use ($locale, $labels, $pricedAt): array {
+            $change = $product->nextPriceChange($pricedAt);
+            $row = collect($product->setAppends(['image_url']))->except(['discount_starts_at', 'discount_ends_at', 'native_amount', 'native_currency', 'provider_id', 'translations'])->merge($product->localizedContent($locale))->all();
+            $row['discount_percent'] = $product->activeDiscount($pricedAt);
+            $row['retail_summary'] = $product->retailSummaryAt($pricedAt);
+            if ($change) {
+                $row['price_changes_at'] = $change->getTimestampMs();
+            }
             $row['category_label'] = $labels[$product->category] ?? $product->category;
-            if ($product->discount_percent && $row['retail_summary']['uses_variants']) {
+            if ($row['discount_percent'] && $row['retail_summary']['uses_variants']) {
                 $row['sale_duration_prices'] = collect($product->duration_prices)->filter(fn ($price) => is_int($price) && $price > 0)
-                    ->map(fn ($price) => $product->sellingPrice($price))->all();
+                    ->map(fn ($price) => $product->sellingPrice($price, $pricedAt))->all();
             }
             if (! $row['retail_summary']['uses_variants']) {
                 $row['retail_summary']['duration'] = $row['duration'];
@@ -63,7 +70,7 @@ class ShopController extends Controller
             return $row;
         });
 
-        return ['locale' => $locale, 'sections' => Permissions::sections($r->user()), 'abilities' => Permissions::abilities($r->user()), 'google_enabled' => (! $r->user() || $r->user()->role === 'customer') && (bool) (config('services.google.client_id') && config('services.google.client_secret')), 'google_connected' => $r->user()?->role === 'customer' && $r->user()->google_id !== null, 'csrf' => csrf_token(), 'user' => $r->user()?->append(['avatar_url', 'profile_image_url']), 'demo' => Settings::demo(), 'products' => $products, 'categories' => $categories, 'payment_methods' => DB::table('payment_methods')->where('active', true)->where('archived', false)->orderBy('sort_order')->get()->map(function ($method) {
+        return ['server_time_ms' => $pricedAt->getTimestampMs(), 'locale' => $locale, 'sections' => Permissions::sections($r->user()), 'abilities' => Permissions::abilities($r->user()), 'google_enabled' => (! $r->user() || $r->user()->role === 'customer') && (bool) (config('services.google.client_id') && config('services.google.client_secret')), 'google_connected' => $r->user()?->role === 'customer' && $r->user()->google_id !== null, 'csrf' => csrf_token(), 'user' => $r->user()?->append(['avatar_url', 'profile_image_url']), 'demo' => Settings::demo(), 'products' => $products, 'categories' => $categories, 'payment_methods' => DB::table('payment_methods')->where('active', true)->where('archived', false)->orderBy('sort_order')->get()->map(function ($method) {
             $row = (array) $method;
             $row['qr_url'] = CatalogController::qrUrl($row['id'], $row['qr_path']);
             unset($row['qr_path']);

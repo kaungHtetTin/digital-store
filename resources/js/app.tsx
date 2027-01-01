@@ -8,6 +8,7 @@ import {subscribeSession,sessionChangeActive} from './session-sync';
 import {BrowserRouter,Link,NavLink,Route,Routes,useLocation,useNavigate,Navigate} from 'react-router-dom';
 import {LayoutGrid,Wallet,ShoppingBag,Repeat2,MessageCircle,Settings,LogOut,Search,Bell,Sun,Moon,Menu,X,ChevronDown,ShieldCheck,LifeBuoy,Command,Plus,ArrowUpRight,Users,Package,CreditCard,ChartNoAxesCombined,ScrollText,SlidersHorizontal,Check,Clock, Sparkles, Zap} from 'lucide-react';
 import {api,authRevision,setAccountContext,invalidateAccountRequests,AppContext,Row,mmk,useApp,Loading,Toast,Action} from './lib';
+import {usePriceRefresh} from './discount-schedule';
 import {Store,ProductPage,WalletPage,Subscriptions,Profile,InfoPage} from './customer';
 import {Chat,ChatLauncher} from './chat';
 import {AuthLayout,AuthPage} from './auth';
@@ -71,6 +72,7 @@ function App(){
   refresh().catch(e=>setError(e.message));const timer=setInterval(()=>{if(document.visibilityState==='visible'&&identity.current)refresh().catch(()=>{})},15000);
   return()=>{unsubscribe();clearTimeout(verification);pending.forEach(clearTimeout);clearInterval(timer);window.removeEventListener('nexa:auth-changing',clear);window.removeEventListener('nexa:auth-expired',expired);window.removeEventListener('nexa:auth-failed',failed);window.removeEventListener('nexa:session-settled',verify)};
  },[]);
+ usePriceRefresh(boot,refresh);
  const changeGuestLanguage=async(locale:string)=>{if(languageChange.current||boot?.user||!['en','my'].includes(locale))return;languageChange.current=true;setLanguageBusy(true);try{localStorage.setItem('nexa-locale',locale);await refresh()}finally{languageChange.current=false;setLanguageBusy(false)}};
  useEffect(()=>{document.documentElement.lang=boot?.locale??boot?.user?.locale??'en'},[boot?.locale,boot?.user?.locale]);
  useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('nexa-theme',theme);document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0f1b2d':'#20395b')},[theme]);

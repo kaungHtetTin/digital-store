@@ -77,6 +77,53 @@ class CheckoutQuoteTest extends TestCase
         app(Commerce::class)->retail($product, ['slot_months' => 6, 'quantity' => 1]);
     }
 
+    public function test_myanmar_discount_window_changes_catalog_quotes_and_renewals_without_rewriting_the_price(): void
+    {
+        $product = Product::firstOrFail();
+        $path = '/api/v1/admin/products/'.$product->id;
+        $edit = [...$product->toArray(), 'discount_percent' => 20, 'discount_starts_at' => '2026-11-23T16:31',
+            'discount_ends_at' => '2026-11-23T16:32'];
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        foreach (['2026-11-23T16:30', '2026-11-23T16:31', '2026-02-30T12:00'] as $end) {
+            $this->patchJson($path, [...$edit, 'discount_ends_at' => $end])->assertJsonValidationErrors('discount_ends_at');
+        }
+        $this->patchJson($path, $edit)->assertOk()->assertJsonPath('retail_summary.price', 28000);
+        $this->assertSame('10:01', $product->refresh()->discount_starts_at->format('H:i'));
+        $catalog = fn () => collect($this->getJson('/api/v1/bootstrap')->assertOk()->json('products'))->firstWhere('id', $product->id);
+        $this->assertSame(0, $catalog()['discount_percent']);
+        $before = $this->quote();
+        $this->assertSame(28000, $before['total']);
+        $this->assertSame(60, $before['expires_in']);
+        $this->travel(1)->minute();
+        $this->assertSame(22400, $catalog()['retail_summary']['price']);
+        $this->assertSame(22400, app(Commerce::class)->monthlyPrice($product, ['quantity' => 1]));
+        $during = $this->quote();
+        $this->assertSame(22400, $during['total']);
+        $this->assertSame('2026-11-23T10:02:00+00:00', $during['expires_at']);
+        $this->travel(1)->minute();
+        $this->postJson('/api/v1/orders', ['quote_id' => $during['id'], 'client_key' => (string) Str::uuid()])->assertUnprocessable();
+        $this->assertUnspent();
+        $this->assertSame(28000, $catalog()['retail_summary']['price']);
+        $this->assertSame(0, $catalog()['discount_percent']);
+        $this->assertSame(28000, $this->quote()['total']);
+        $this->assertSame(28000, app(Commerce::class)->monthlyPrice($product, ['quantity' => 1]));
+        $this->assertSame(28000, $product->refresh()->price);
+    }
+
+    public function test_open_ended_and_immediate_discounts_and_clearing_the_schedule(): void
+    {
+        $product = Product::firstOrFail();
+        $path = '/api/v1/admin/products/'.$product->id;
+        $edit = [...$product->toArray(), 'discount_percent' => 10];
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $this->patchJson($path, [...$edit, 'discount_ends_at' => '2026-11-24T00:00'])->assertOk()->assertJsonPath('retail_summary.price', 25200);
+        $this->patchJson($path, [...$edit, 'discount_starts_at' => '2026-11-25T00:00'])->assertOk()->assertJsonPath('retail_summary.price', 28000);
+        $this->travel(3)->days();
+        $this->assertSame(25200, $product->refresh()->sellingPrice(28000));
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $this->patchJson($path, [...$edit, 'discount_percent' => 0])->assertOk()->assertJsonPath('discount_starts_at', null);
+    }
+
     private function assertUnspent(): void
     {
         $this->assertDatabaseCount('orders', 0);

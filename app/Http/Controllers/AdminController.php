@@ -28,12 +28,14 @@ use App\Services\SupplierExposure;
 use App\Services\SupplierRecovery;
 use App\Services\SupplierWalletMonitor;
 use App\Services\Wallet;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
@@ -58,6 +60,9 @@ class AdminController extends Controller
             $page = $records->page($section, $filters, $r->user());
             $key = $section === 'ledger' ? 'journals' : $section;
             $result[$key] = $page->items();
+            if ($section === 'products') {
+                $result['server_time_ms'] = now()->getTimestampMs();
+            }
         }
         if ($section === 'payments') {
             $result['payment_methods'] = DB::table('payment_methods')->where('archived', false)->orderBy('sort_order')->orderBy('id')->get()->map(function ($method): array {
@@ -165,6 +170,22 @@ class AdminController extends Controller
             'checkout_fields.additional' => 'boolean',
             'checkout_fields.prompt' => 'nullable|string|max:160',
         ]);
+        if (isset($d['discount_percent']) && (int) $d['discount_percent'] === 0) {
+            $d['discount_starts_at'] = $d['discount_ends_at'] = null;
+        } elseif ($r->hasAny(['discount_starts_at', 'discount_ends_at'])) {
+            $dates = $r->validate([
+                'discount_starts_at' => 'sometimes|nullable|date_format:Y-m-d\\TH:i',
+                'discount_ends_at' => 'sometimes|nullable|date_format:Y-m-d\\TH:i',
+            ]);
+            foreach ($dates as $field => $date) {
+                $d[$field] = $date ? CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $date, 'Asia/Yangon')->utc() : null;
+            }
+            $start = array_key_exists('discount_starts_at', $dates) ? $d['discount_starts_at'] : $product->discount_starts_at;
+            $end = array_key_exists('discount_ends_at', $dates) ? $d['discount_ends_at'] : $product->discount_ends_at;
+            if ($start && $end && $end->lte($start)) {
+                throw ValidationException::withMessages(['discount_ends_at' => 'End time must be after start time.']);
+            }
+        }
         if (isset($d['checkout_fields'])) {
             if (empty($d['checkout_fields']['additional'])) {
                 unset($d['checkout_fields']['prompt']);
